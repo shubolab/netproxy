@@ -1,74 +1,98 @@
 # netproxy
 
-[![Go](https://github.com/shubolab/netproxy/actions/workflows/test.yml/badge.svg)](https://github.com/shubolab/netproxy/actions/workflows/test.yml)
-[![Go Reference](https://pkg.go.dev/badge/github.com/shubolab/netproxy.svg)](https://pkg.go.dev/github.com/shubolab/netproxy)
-[中文指南](README.zh-CN.md)
+[中文文档](README.zh-CN.md) · [Go API](https://pkg.go.dev/github.com/shubolab/netproxy) · [Examples](example_test.go) · [PostgreSQL test](integration/pgx) · [MIT](LICENSE)
 
-Compose TCP tunnels in Go using `net.Conn` and `DialContext`. Use the same
-dialer in an application, behind a local proxy, or in a port forward.
+[![Go tests](https://github.com/shubolab/netproxy/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/shubolab/netproxy/actions/workflows/test.yml)
+[![Go Reference](https://pkg.go.dev/badge/github.com/shubolab/netproxy.svg)](https://pkg.go.dev/github.com/shubolab/netproxy)
+
+**netproxy is a Go library for routing TCP connections through SOCKS5, HTTP CONNECT, HTTPS proxies and SSH jump hosts.** Give a Go client a `DialContext` function, expose a local proxy, or forward a single port for an application you cannot modify.
 
 ```sh
-go get github.com/shubolab/netproxy
+go get github.com/shubolab/netproxy@v0.1.0
 ```
 
-Requires Go 1.26+. The root package uses only the standard library.
-The optional `sshproxy` package uses `golang.org/x/crypto/ssh`.
-
-## Dial through two proxies
+Import `"github.com/shubolab/netproxy"`. To send a Go HTTP request through SOCKS5 and then an HTTP proxy, use the chain as the transport dialer.
 
 ```go
-package main
-
-import (
-    "context"
-    "log"
-    "time"
-
-    "github.com/shubolab/netproxy"
+d := netproxy.Chain(
+    netproxy.SOCKS5{Addr: "127.0.0.1:1080"},
+    netproxy.HTTP{Addr: "proxy.internal:8080"},
 )
-
-func main() {
-    d := netproxy.Chain(
-        netproxy.SOCKS5{Addr: "127.0.0.1:1080"},
-        netproxy.HTTP{Addr: "proxy.internal:8080"},
-    )
-    ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-    defer cancel()
-
-    conn, err := d.DialContext(ctx, "tcp", "db.internal:5432")
-    if err != nil {
-        log.Fatal(err)
-    }
-    defer conn.Close()
+client := &http.Client{
+    Transport: &http.Transport{DialContext: d.DialContext},
+    Timeout:   10 * time.Second,
 }
 ```
 
-The application connects to SOCKS5 first. SOCKS5 opens a connection to
-`proxy.internal:8080`, then HTTP CONNECT requests `db.internal:5432`.
-The HTTP proxy must permit that destination. The database still speaks PostgreSQL.
+**Try it without setting up proxies.** The [runnable demo](examples/chain/main.go) starts two proxies and an HTTP server on loopback, makes a request and shuts everything down.
 
-- `Chain()` dials directly. `ChainFrom(first, hops...)` starts from any
-  `Dialer`, including an existing `*ssh.Client`.
-- A non-empty chain accepts `"tcp"` and `host:port` with numeric ports.
-  Proxies receive hostnames as supplied. The first dialer resolves the first hop.
-- The context bounds connection setup, including proxy handshakes. Canceling
-  it after a successful dial leaves the connection open. Always close the result.
-- Reuse the dialer across goroutines. Keep hop configurations immutable.
+```sh
+go run github.com/shubolab/netproxy/examples/chain@v0.1.0
+# SOCKS5 -> HTTP CONNECT -> 200 OK: hello from the origin
+```
 
-## Connect a local listener
+Requires Go 1.26 or newer. Use the latest patch of your Go release. The root package uses only the standard library and netproxy's own code. The [SSH adapter](sshproxy) uses `golang.org/x/crypto/ssh`. The [pgx tests](integration/pgx/go.mod) live in a separate module.
 
-Choose the incoming protocol independently of the outbound chain `d`.
+## Which API do I need?
 
-| Incoming connection | API | Example use |
+| Task | API | What happens |
 | --- | --- | --- |
-| TCP on a fixed local port | `netproxy.Forward(ctx, ln, "db.internal:5432", d)` | A database GUI without proxy settings |
-| SOCKS5 CONNECT | `netproxy.ServeSOCKS5(ctx, ln, d)` | A SOCKS client with an HTTP upstream |
-| HTTP requests and HTTP/1.1 CONNECT | `netproxy.HTTPHandler(d)` | An HTTP client with a SOCKS upstream |
+| Dial a TCP endpoint through HTTP CONNECT | `netproxy.Chain(netproxy.HTTP{Addr: proxy})` | The proxy connects to the requested host and port. |
+| Use an HTTPS proxy | `netproxy.HTTP{Addr: proxy, TLSConfig: &tls.Config{}}` | The client verifies the proxy certificate and sends CONNECT over TLS. |
+| Convert a SOCKS5 proxy to an HTTP proxy | `netproxy.HTTPHandler(d)` | An HTTP client connects locally. Set `d` to the upstream SOCKS5 dialer. |
+| Expose an HTTP proxy to SOCKS5 clients | `netproxy.ServeSOCKS5(ctx, ln, d)` | The local SOCKS5 listener sends TCP connections through `d`. |
+| Forward a database port | `netproxy.Forward(ctx, ln, "db.internal:5432", d)` | Every connection on `ln` goes to the same target. |
+| Use an existing SSH connection | `netproxy.ChainFrom(client, hops...)` | The caller owns `client` and can reuse it across dials. |
 
-**Listeners have no built-in authentication or destination restrictions.**
-Bind to a trusted interface such as loopback. Anyone who can reach the
-listener can use its upstream access. For example, to accept SOCKS5 locally
-and forward through an HTTPS proxy:
+### How does proxy chaining work?
+
+Write hops in connection order. For the two hops above, dialing `db.internal:5432` produces this route.
+
+```text
+Go app ──▶ SOCKS5 127.0.0.1:1080 ──▶ HTTP proxy.internal:8080 ──▶ PostgreSQL db.internal:5432
+                 opens proxy.internal:8080       CONNECT db.internal:5432
+```
+
+The application reaches the first hop. Each proxy gets the next hostname, so the database name can resolve inside the remote network. The last proxy must allow the target port. After setup the connection carries the original application bytes.
+
+```go
+ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+defer cancel()
+conn, err := d.DialContext(ctx, "tcp", "db.internal:5432")
+if err != nil {
+    return err
+}
+defer conn.Close()
+```
+
+Reuse a dialer across goroutines and keep its configuration immutable. The context covers dialing and all handshakes. Canceling it after a successful dial leaves the stream open. A handshake error identifies the failing hop and wraps the cause for `errors.Is` or `errors.As`.
+
+## How do I connect PostgreSQL through a proxy with pgx?
+
+Use a TCP host in the DSN. With [pgx v5](https://pkg.go.dev/github.com/jackc/pgx/v5/pgxpool), configure the pool before opening connections. This function takes the dialer `d` from above.
+
+```go
+func openPool(ctx context.Context, dsn string, d netproxy.Dialer) (*pgxpool.Pool, error) {
+    cfg, err := pgxpool.ParseConfig(dsn)
+    if err != nil {
+        return nil, err
+    }
+    cfg.ConnConfig.DialFunc = d.DialContext
+    // Keep this override only when the proxy should resolve the hostname.
+    cfg.ConnConfig.LookupFunc = func(_ context.Context, host string) ([]string, error) {
+        return []string{host}, nil
+    }
+    return pgxpool.NewWithConfig(ctx, cfg)
+}
+```
+
+Call `pool.Ping(ctx)` to check connectivity and `pool.Close()` when finished. Keep the database's TLS settings in the DSN.
+
+**Query cancellation needs a second connection.** pgx's explicit `CancelRequest` dials the original connection's `RemoteAddr()`. A non-empty chain reports the requested target, including its hostname. If DNS or a load balancer can choose a different backend on each dial, arrange for cancellation to reach the same database instance. The [integration test](integration/pgx/pgx_test.go) checks PostgreSQL's `57014` response separately from a client timeout.
+
+## How do I bridge HTTP and SOCKS5?
+
+Choose the local protocol independently from the upstream dialer. This function gives a SOCKS5-only application access to an HTTPS proxy.
 
 ```go
 func serve(ctx context.Context) error {
@@ -77,68 +101,54 @@ func serve(ctx context.Context) error {
         return err
     }
     d := netproxy.Chain(netproxy.HTTP{
-        Addr:      "proxy.example.org:443",
+        Addr:      "proxy.internal:443",
         TLSConfig: &tls.Config{},
     })
     return netproxy.ServeSOCKS5(ctx, ln, d)
 }
 ```
 
-Canceling `ctx` stops `ServeSOCKS5` and `Forward` and closes active
-connections. The SOCKS5 server allows 30 seconds for setup. For HTTP,
-use an `http.Server` with a read header timeout. CONNECT hijacks the
-connection, so `http.Server.Shutdown` alone does not close active tunnels.
+For the reverse direction, use [`HTTPHandler` with a SOCKS5 upstream](example_test.go). It accepts absolute-form HTTP requests and HTTP/1.1 CONNECT. Set `ReadHeaderTimeout` on your HTTP server. To stop hijacked CONNECT tunnels, cancel the server's `BaseContext` as well as calling `Shutdown`. Canceling the context of `Forward` or `ServeSOCKS5` closes its listener and active streams.
 
-## Authentication and SSH
+### Authentication and listener access
 
-Set `User: url.UserPassword(user, password)` on an HTTP or SOCKS5 hop.
-HTTP uses Basic authentication. A non-nil `TLSConfig` enables TLS to the
-HTTP proxy. Use a protected transport for credentials. Plain HTTP and
-SOCKS5 username/password authentication do not encrypt them.
+- **Upstream credentials** go in the `User` field of an `HTTP` or `SOCKS5` hop, using `url.UserPassword(user, password)`.
+- **Incoming credentials** are optional. Use `netproxy.Server{Dialer: d, Authenticate: verify}` with a concurrency-safe `func(username, password string) bool`. Call its `HTTPHandler()` or `ServeSOCKS5(ctx, ln)` method. [See the authentication tests](server_test.go).
+- **Access control** matters even for local use. The convenience functions allow unauthenticated connections. Bind to loopback and restrict targets with a [`DialFunc`](examples/chain/main.go). HTTP Basic and SOCKS5 password authentication need a protected transport to keep credentials private.
+
+## How do I use an SSH jump host?
+
+Install `go get github.com/shubolab/netproxy/sshproxy@v0.1.0` for SSH support. The [SSH example](sshproxy/example_test.go) loads a client key and checks the server against OpenSSH `known_hosts`. Given a configured `*ssh.ClientConfig`, use the adapter as a hop.
 
 ```go
-// signer and verifyHostKey are supplied by the application.
-// For OpenSSH known_hosts files use knownhosts.New.
 d := netproxy.Chain(sshproxy.SSH{
-    Addr: "jump.example.org:22",
-    Config: &ssh.ClientConfig{
-        User:            "developer",
-        Auth:            []ssh.AuthMethod{ssh.PublicKeys(signer)},
-        HostKeyCallback: verifyHostKey,
-    },
+    Addr:   "jump.example.org:22",
+    Config: sshConfig,
 })
 ```
 
-Each SSH hop opens a dedicated transport per dial. Closing the returned
-connection releases it. To reuse a caller-owned SSH client, pass it to
-`ChainFrom` instead. SSH forwarding must be enabled on the server.
+Each dial opens a dedicated SSH transport and a `direct-tcpip` channel. Closing the returned connection closes both. For an existing `*ssh.Client`, `ChainFrom(client)` returns that dialer unchanged. Keep it open while using its channels.
 
-## PostgreSQL with pgx v5
+**SSH channels do not support read/write deadlines.** If an application relies on socket deadlines, use [`Forward`](example_test.go) to provide a loopback TCP port. Preserve the target hostname for database TLS verification. SSH protects traffic to the jump host. Enable application TLS for protection through to the destination.
 
-```go
-// cfg comes from pgxpool.ParseConfig.
-cfg.ConnConfig.DialFunc = d.DialContext
+## Troubleshooting
 
-// Only when DNS should run at the proxy, preserve the hostname for DialFunc.
-cfg.ConnConfig.LookupFunc = func(_ context.Context, host string) ([]string, error) {
-    return []string{host}, nil
-}
-```
+| Symptom | First thing to check |
+| --- | --- |
+| `lookup db.internal: no such host` before dialing | The database driver may resolve the hostname locally. Check the pgx `LookupFunc` above. |
+| `CONNECT: HTTP status 407` | Configure `HTTP.User` for that hop. Database credentials authenticate to a different service. |
+| `CONNECT: HTTP status 403` | Check whether the HTTP proxy permits CONNECT to that destination and port. |
+| `ssh: tcpChan: deadline not supported` | Use a loopback TCP forward when the driver needs socket deadlines. |
 
-**SSH channels lack read/write deadlines.** pgx uses deadlines for its
-default query cancellation. For SSH routes that need those semantics, run
-`Forward` on loopback and connect pgx to that local TCP socket. Keep the
-original database hostname for TLS certificate verification. SSH protects
-the path to the jump host, so configure database TLS separately.
+## Scope and verification
 
-## Scope
+This release supports TCP with numeric ports, IPv4, IPv6 and DNS names. It does not implement SOCKS BIND, UDP ASSOCIATE, transparent interception or HTTP/2 CONNECT. The API is pre-v1.
 
-TCP streams only. No SOCKS BIND, UDP ASSOCIATE, or transparent interception.
-The API is experimental. Tests use loopback listeners and ephemeral keys.
+[CI results](https://github.com/shubolab/netproxy/actions/workflows/test.yml) cover Linux, macOS and Windows, plus Linux race detection, SOCKS5 fuzzing, `govulncheck` and PostgreSQL 17. The [test guide](CONTRIBUTING.md) explains how to reproduce the checks.
 
 ```sh
 go test -race ./...
 go vet ./...
 ```
 
-[MIT](LICENSE)
+[MIT license](LICENSE) · [Report a bug](https://github.com/shubolab/netproxy/issues/new)

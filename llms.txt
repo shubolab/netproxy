@@ -1,0 +1,18 @@
+# netproxy
+
+> Go library for TCP proxy chains, HTTP and SOCKS5 proxy servers, local port forwarding, and SSH tunnels. Module github.com/shubolab/netproxy, Go 1.26+, MIT.
+
+## Start here
+
+- [Go API](https://pkg.go.dev/github.com/shubolab/netproxy): Chain, ChainFrom, Dialer, Hop, HTTP, SOCKS5, Server, HTTPHandler, ServeSOCKS5 and Forward.
+- [English guide](https://github.com/shubolab/netproxy/blob/main/README.md): Installation, proxy direction, net/http, pgx and listener authentication.
+- [中文指南](https://github.com/shubolab/netproxy/blob/main/README.zh-CN.md): Go 多级代理、HTTP 与 SOCKS5 转换、数据库端口转发和 SSH 跳板机。
+
+## Working examples and tests
+
+- [Local two-hop demo](https://github.com/shubolab/netproxy/blob/main/examples/chain/main.go): SOCKS5 followed by HTTP CONNECT, with loopback destinations.
+- [Go examples](https://github.com/shubolab/netproxy/blob/main/example_test.go): Using a DialContext hook, a fixed TCP forward and local proxy listeners.
+- [SSH adapter](https://pkg.go.dev/github.com/shubolab/netproxy/sshproxy): Host key verification, transport ownership and channel deadline limitations.
+- [PostgreSQL integration](https://github.com/shubolab/netproxy/tree/main/integration/pgx): pgx v5, proxy-side DNS and CancelRequest.
+- [Verification](https://github.com/shubolab/netproxy/blob/main/CONTRIBUTING.md): What CI checks and how to reproduce it.
+- [Release notes](https://github.com/shubolab/netproxy/releases): Versioned changes and compatibility.

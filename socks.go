@@ -14,6 +14,21 @@ import (
 	"github.com/shubolab/netproxy/internal/handshake"
 )
 
+// Wire values shared by the client and server (RFC 1928 sections 3–5).
+// Username/password negotiation has its own version number (RFC 1929).
+const (
+	socksVersion = 5
+	socksConnect = 1
+	socksIPv4    = 1
+	socksDomain  = 3
+	socksIPv6    = 4
+
+	authNone        byte = 0
+	authPassword    byte = 2
+	authRejected    byte = 0xff
+	passwordVersion      = 1
+)
+
 // SOCKS5 is a SOCKS version 5 CONNECT hop (RFC 1928). It passes domain
 // names to the proxy for resolution and encodes IP literals directly.
 type SOCKS5 struct {
@@ -38,42 +53,42 @@ func (s SOCKS5) Connect(ctx context.Context, c net.Conn, target string) (net.Con
 }
 
 func (s SOCKS5) connect(c net.Conn, target string) (net.Conn, error) {
-	request, err := appendTarget([]byte{5, 1, 0}, target)
+	request, err := appendTarget([]byte{socksVersion, socksConnect, 0}, target)
 	if err != nil {
 		return nil, err
 	}
 	// Offer only the requested method. Do not silently drop authentication.
-	var method byte
+	method := authNone
 	var auth []byte
 	if s.User != nil {
-		method = 2
+		method = authPassword
 		u := s.User.Username()
 		p, _ := s.User.Password()
 		if len(u) == 0 || len(u) > 255 || len(p) == 0 || len(p) > 255 {
 			return nil, errors.New("SOCKS5 credentials must each contain 1–255 bytes")
 		}
-		auth = append([]byte{1, byte(len(u))}, u...)
+		auth = append([]byte{passwordVersion, byte(len(u))}, u...)
 		auth = append(auth, byte(len(p)))
 		auth = append(auth, p...)
 	}
-	if _, err = c.Write([]byte{5, 1, method}); err != nil {
+	if _, err = c.Write([]byte{socksVersion, 1, method}); err != nil {
 		return nil, err
 	}
 	var reply [3]byte
 	if _, err = io.ReadFull(c, reply[:2]); err != nil {
 		return nil, err
 	}
-	if reply[0] != 5 || reply[1] != method {
+	if reply[0] != socksVersion || reply[1] != method {
 		return nil, errors.New("SOCKS5 authentication method rejected")
 	}
-	if method == 2 {
+	if method == authPassword {
 		if _, err = c.Write(auth); err != nil {
 			return nil, err
 		}
 		if _, err = io.ReadFull(c, reply[:2]); err != nil {
 			return nil, err
 		}
-		if reply[0] != 1 || reply[1] != 0 {
+		if reply[0] != passwordVersion || reply[1] != 0 {
 			return nil, errors.New("SOCKS5 authentication failed")
 		}
 	}
@@ -83,7 +98,7 @@ func (s SOCKS5) connect(c net.Conn, target string) (net.Conn, error) {
 	if _, err = io.ReadFull(c, reply[:]); err != nil {
 		return nil, err
 	}
-	if reply[0] != 5 || reply[2] != 0 {
+	if reply[0] != socksVersion || reply[2] != 0 {
 		return nil, errors.New("invalid SOCKS5 reply")
 	}
 	if reply[1] != 0 {
@@ -106,34 +121,34 @@ func appendTarget(b []byte, addr string) ([]byte, error) {
 			return nil, errors.New("SOCKS5 does not support IPv6 zones")
 		}
 		if ip.Is4() {
-			b = append(b, 1)
+			b = append(b, socksIPv4)
 		} else {
-			b = append(b, 4)
+			b = append(b, socksIPv6)
 		}
 		b = append(b, ip.AsSlice()...)
 	} else {
 		if len(host) > 255 {
 			return nil, errors.New("SOCKS5 hostname exceeds 255 bytes")
 		}
-		b = append(b, 3, byte(len(host)))
+		b = append(b, socksDomain, byte(len(host)))
 		b = append(b, host...)
 	}
 	return binary.BigEndian.AppendUint16(b, port), nil
 }
 
 func readTarget(r io.Reader) (string, error) {
-	var b [257]byte
+	var b [255 + 2]byte // Longest domain name and the two-byte port.
 	if _, err := io.ReadFull(r, b[:1]); err != nil {
 		return "", err
 	}
 	kind := b[0]
 	var n int
 	switch kind {
-	case 1:
-		n = 4
-	case 4:
-		n = 16
-	case 3:
+	case socksIPv4:
+		n = net.IPv4len
+	case socksIPv6:
+		n = net.IPv6len
+	case socksDomain:
 		if _, err := io.ReadFull(r, b[:1]); err != nil {
 			return "", err
 		}
@@ -148,7 +163,7 @@ func readTarget(r io.Reader) (string, error) {
 		return "", err
 	}
 	var host string
-	if kind == 3 {
+	if kind == socksDomain {
 		host = string(b[:n])
 	} else {
 		host = net.IP(b[:n]).String()

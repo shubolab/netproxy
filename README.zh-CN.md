@@ -1,25 +1,60 @@
 # netproxy
 
-[English](README.md) · [Go API](https://pkg.go.dev/github.com/shubolab/netproxy)
+[English](README.md) · [Go API](https://pkg.go.dev/github.com/shubolab/netproxy) · [代码示例](example_test.go) · [PostgreSQL 集成测试](integration/pgx) · [MIT](LICENSE)
 
-用 Go 的 `DialContext` 和 `net.Conn` 串联 TCP 代理。可以直接接入应用，也可以在本地提供 HTTP、SOCKS5 代理或固定端口转发。
+[![Go 测试](https://github.com/shubolab/netproxy/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/shubolab/netproxy/actions/workflows/test.yml)
+[![Go Reference](https://pkg.go.dev/badge/github.com/shubolab/netproxy.svg)](https://pkg.go.dev/github.com/shubolab/netproxy)
+
+**netproxy 是一个 Go TCP 代理库，支持 SOCKS5、HTTP CONNECT、HTTPS 代理和 SSH 跳板机。** 可以把 `DialContext` 直接接到 Go 客户端，也可以在本地做协议转换或端口转发，让无法修改代码的应用走代理。
 
 ```sh
-go get github.com/shubolab/netproxy
+go get github.com/shubolab/netproxy@v0.1.0
 ```
 
-需要 Go 1.26 或更新版本。主包只用标准库，SSH 子包依赖 `golang.org/x/crypto/ssh`。目前 API 仍在试验阶段。
-
-## 让 PostgreSQL 走代理
-
-假设本机能连接 SOCKS5，内网的 HTTP 代理能访问数据库。按实际经过的顺序声明两跳。
+导入 `"github.com/shubolab/netproxy"`，将拨号函数交给 `http.Transport`。下面的客户端会先连接 SOCKS5，再通过内网 HTTP 代理访问目标。
 
 ```go
 d := netproxy.Chain(
     netproxy.SOCKS5{Addr: "127.0.0.1:1080"},
     netproxy.HTTP{Addr: "proxy.internal:8080"},
 )
+client := &http.Client{
+    Transport: &http.Transport{DialContext: d.DialContext},
+    Timeout:   10 * time.Second,
+}
+```
 
+**没有现成的代理也能试。** [双跳示例](examples/chain/main.go)会在本机回环地址上启动两个代理和一个 HTTP 服务，发起请求，然后自动关闭。
+
+```sh
+go run github.com/shubolab/netproxy/examples/chain@v0.1.0
+# SOCKS5 -> HTTP CONNECT -> 200 OK: hello from the origin
+```
+
+需要 Go 1.26 或更新版本，建议使用所在版本的最新补丁。主包只用标准库和仓库内的代码。[SSH 适配器](sshproxy)依赖 `golang.org/x/crypto/ssh`。[pgx 测试](integration/pgx/go.mod)有独立的 Go 模块，使用主库无需引入数据库驱动。
+
+## 该选哪个 API？
+
+| 需求 | API | 实际行为 |
+| --- | --- | --- |
+| TCP 走 HTTP 代理 | `netproxy.Chain(netproxy.HTTP{Addr: proxy})` | 代理通过 CONNECT 连接目标主机和端口 |
+| 使用 HTTPS 代理 | `netproxy.HTTP{Addr: proxy, TLSConfig: &tls.Config{}}` | 先校验代理证书，再通过 TLS 发送 CONNECT |
+| 把上游 SOCKS5 转成本地 HTTP 代理 | `netproxy.HTTPHandler(d)` | 本地接收 HTTP 请求，`d` 通过 SOCKS5 拨号 |
+| 把上游 HTTP 代理转成本地 SOCKS5 | `netproxy.ServeSOCKS5(ctx, ln, d)` | 本地接收 SOCKS5 请求，`d` 通过 HTTP CONNECT 拨号 |
+| 转发数据库端口 | `netproxy.Forward(ctx, ln, "db.internal:5432", d)` | `ln` 上的所有连接都发往同一个目标 |
+| 复用已有 SSH 连接 | `netproxy.ChainFrom(client, hops...)` | 调用方管理 `client` 的生命周期，可多次拨号 |
+
+### 多级代理按什么顺序写？
+
+按客户端实际经过的顺序写。使用前面的 `d` 连接 `db.internal:5432`，数据就走下面这条路径。
+
+```text
+Go 应用 ──▶ SOCKS5 127.0.0.1:1080 ──▶ HTTP proxy.internal:8080 ──▶ PostgreSQL db.internal:5432
+```
+
+本机只需连到第一跳。SOCKS5 代理负责连接 `proxy.internal:8080`，HTTP 代理收到 `CONNECT db.internal:5432` 后解析数据库域名并建连。因此，本机可以不认识内网域名，但最后一跳必须允许访问数据库端口。隧道建好后，应用继续传输原始的 PostgreSQL 数据。
+
+```go
 ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 defer cancel()
 conn, err := d.DialContext(ctx, "tcp", "db.internal:5432")
@@ -29,27 +64,34 @@ if err != nil {
 defer conn.Close()
 ```
 
-这里 SOCKS5 负责连接 HTTP 代理，再由 HTTP 代理通过 CONNECT 建立到数据库的 TCP 连接。HTTP 代理需要允许访问目标的 5432 端口。建连成功后，取消拨号用的 context 不会关闭连接。
+同一个拨号器可以并发复用，使用期间请保持配置不变。这里的 5 秒包含首次拨号和各跳握手。建连后取消 context 不会关闭连接。握手错误会标明出错的跳数，可以用 `errors.Is` 或 `errors.As` 检查底层原因。
 
-如果用 pgx v5 连接池，可以在创建连接池之前直接设置拨号函数，省去手动建连的步骤。
+## Go 里的 PostgreSQL 连接怎么走代理？
+
+在 DSN 中使用 TCP 主机地址。使用 [pgx v5](https://pkg.go.dev/github.com/jackc/pgx/v5/pgxpool) 时，在创建连接池前传入上面的拨号器 `d`。
 
 ```go
-cfg, err := pgxpool.ParseConfig(dsn)
-if err != nil {
-    return nil, err
+func openPool(ctx context.Context, dsn string, d netproxy.Dialer) (*pgxpool.Pool, error) {
+    cfg, err := pgxpool.ParseConfig(dsn)
+    if err != nil {
+        return nil, err
+    }
+    cfg.ConnConfig.DialFunc = d.DialContext
+    // 仅当需要由代理解析数据库域名时，才覆盖 LookupFunc。
+    cfg.ConnConfig.LookupFunc = func(_ context.Context, host string) ([]string, error) {
+        return []string{host}, nil
+    }
+    return pgxpool.NewWithConfig(ctx, cfg)
 }
-cfg.ConnConfig.DialFunc = d.DialContext
-
-// 仅当域名需要交给远端代理解析时设置这一项。
-cfg.ConnConfig.LookupFunc = func(_ context.Context, host string) ([]string, error) {
-    return []string{host}, nil
-}
-return pgxpool.NewWithConfig(ctx, cfg)
 ```
 
-## 本地协议转换
+用 `pool.Ping(ctx)` 验证连通性，用完通过 `pool.Close()` 关闭连接池。数据库 TLS 仍通过 DSN 配置。
 
-入口和上游独立选择。例如，本地应用只支持 SOCKS5，上游只有 HTTPS 代理。
+**显式取消查询需要再建一条连接。** pgx 的 `CancelRequest` 会重新拨号到原连接的 `RemoteAddr()`。非空代理链会返回最初请求的目标地址，保留原始域名。如果 DNS 或负载均衡会把新连接分到其他实例，需确保取消请求能回到执行查询的那台数据库。[集成测试](integration/pgx/pgx_test.go)分别验证了数据库返回 `57014` 和客户端超时两种行为。
+
+## 如何在 HTTP 和 SOCKS5 之间转换？
+
+分别选择本地入口和上游拨号器。假设开发工具只支持 SOCKS5，而上游提供 HTTPS 代理，可以在本地这样接入。
 
 ```go
 func serve(ctx context.Context) error {
@@ -58,47 +100,54 @@ func serve(ctx context.Context) error {
         return err
     }
     d := netproxy.Chain(netproxy.HTTP{
-        Addr:      "proxy.example.org:443",
+        Addr:      "proxy.internal:443",
         TLSConfig: &tls.Config{},
     })
     return netproxy.ServeSOCKS5(ctx, ln, d)
 }
 ```
 
-| 本地入口 | 调用方式 |
-| --- | --- |
-| 固定 TCP 端口 | `netproxy.Forward(ctx, ln, "db.internal:5432", d)` |
-| SOCKS5 CONNECT | `netproxy.ServeSOCKS5(ctx, ln, d)` |
-| HTTP 正向代理及 HTTP/1.1 CONNECT | 把 `netproxy.HTTPHandler(d)` 交给 `http.Server` |
+反方向可以用 [`HTTPHandler` 接 SOCKS5 上游](example_test.go)。它接受带完整 URL 的 HTTP 请求和 HTTP/1.1 CONNECT。建议为 HTTP 服务设置 `ReadHeaderTimeout`。要关闭已由 CONNECT 接管的隧道，除了调用 `Shutdown`，还应取消服务的 `BaseContext`。取消 `Forward` 或 `ServeSOCKS5` 的 context 会关闭监听器和活动连接。
 
-**本地入口没有内置鉴权或目标访问控制。** 建议只监听回环地址。取消 context 会关闭 `Forward` 和 `ServeSOCKS5` 的监听器及活动连接。SOCKS5 入口的握手及建连时限为 30 秒。HTTP CONNECT 会接管连接，调用方需要单独管理这些隧道的关闭。
+### 如何配置认证和访问权限？
 
-## 通过 SSH 跳板机访问
+- **上游代理认证**由 `HTTP` 或 `SOCKS5` 的 `User` 字段配置，例如 `url.UserPassword(user, password)`。
+- **本地入口认证**可用 `netproxy.Server{Dialer: d, Authenticate: verify}`。传入支持并发调用的 `func(username, password string) bool`，再使用该实例的 `HTTPHandler()` 或 `ServeSOCKS5(ctx, ln)`。[查看认证测试](server_test.go)。
+- **目标访问控制**可参考示例中的 [`DialFunc`](examples/chain/main.go)。便捷函数默认允许未认证客户端使用代理，建议只监听回环地址。HTTP Basic 和 SOCKS5 用户名密码认证本身不加密凭据，请使用受保护的传输通道。
+
+## 如何让 TCP 连接走 SSH 跳板机？
+
+运行 `go get github.com/shubolab/netproxy/sshproxy@v0.1.0` 安装 SSH 子包。[SSH 示例](sshproxy/example_test.go)演示了如何加载私钥和通过 OpenSSH `known_hosts` 验证主机密钥。准备好 `*ssh.ClientConfig` 后，就能把跳板机作为其中一跳。
 
 ```go
-// sshproxy 的导入路径为 github.com/shubolab/netproxy/sshproxy。
-// signer 由应用提供。verifyHostKey 可用 knownhosts.New 创建。
 d := netproxy.Chain(sshproxy.SSH{
-    Addr: "jump.example.org:22",
-    Config: &ssh.ClientConfig{
-        User:            "developer",
-        Auth:            []ssh.AuthMethod{ssh.PublicKeys(signer)},
-        HostKeyCallback: verifyHostKey,
-    },
+    Addr:   "jump.example.org:22",
+    Config: sshConfig,
 })
 ```
 
-每次拨号建立独立的 SSH 连接。已有 `*ssh.Client` 时，可以通过 `netproxy.ChainFrom(client, hops...)` 复用它，由调用方管理客户端生命周期。
+每次拨号都会建立独立的 SSH 连接并打开 `direct-tcpip` 通道，关闭返回的连接会同时释放两者。已有 `*ssh.Client` 时，`ChainFrom(client)` 会原样返回这个拨号器。使用期间请保持客户端连接可用。
 
-**SSH 通道不支持读写截止时间。** pgx 默认依靠截止时间中断查询。需要这种行为时，可用 `Forward` 暴露本地 TCP 端口，让 pgx 拨号到这个端口，同时保留数据库原始主机名用于 TLS 证书校验。SSH 只加密到跳板机这一段，数据库 TLS 需单独配置。
+**SSH 通道不支持读写截止时间。** 如果客户端依赖套接字截止时间中断读写，可以用 [`Forward`](example_test.go) 提供本地 TCP 端口。校验数据库 TLS 证书时请保留原始数据库主机名。SSH 加密覆盖到跳板机这一段，需要端到端保护时应同时启用应用层 TLS。
 
-## 使用边界
+## 常见问题
 
-- 空的 `Chain()` 直接拨号。非空链只支持 `tcp` 和数字端口，支持域名、IPv4、IPv6。
-- HTTP 和 SOCKS5 上游可通过 `User: url.UserPassword(user, password)` 配置认证。明文 HTTP 和 SOCKS5 用户名密码认证都不会加密凭据。
-- 可以并发复用同一个拨号器。创建后请勿修改各跳配置。
-- 暂不支持 UDP、SOCKS BIND 和透明代理。
+| 现象 | 优先检查 |
+| --- | --- |
+| 拨号前出现 `lookup db.internal: no such host` | 驱动可能在本地解析了域名。检查前面 pgx 示例中的 `LookupFunc`。 |
+| `CONNECT: HTTP status 407` | 为出错的那一跳设置 `HTTP.User`。数据库凭据只用于登录数据库。 |
+| `CONNECT: HTTP status 403` | 检查 HTTP 代理是否允许 CONNECT 到指定的主机和端口。 |
+| `ssh: tcpChan: deadline not supported` | 驱动依赖套接字截止时间时，可改用本地 TCP 端口转发。 |
 
-本地运行 `go test -race ./...` 和 `go vet ./...`。测试使用回环地址与临时密钥。
+## 支持范围与验证
 
-[MIT 许可证](LICENSE)
+当前版本支持 TCP、数字端口、IPv4、IPv6 和域名。暂不支持 SOCKS BIND、UDP ASSOCIATE、透明代理和 HTTP/2 CONNECT。进入 v1 之前 API 仍可能调整。
+
+[CI 结果](https://github.com/shubolab/netproxy/actions/workflows/test.yml)覆盖 Linux、macOS 和 Windows。Linux 还运行竞态检测、SOCKS5 模糊测试、`govulncheck` 和 PostgreSQL 17 集成测试。[测试指南](CONTRIBUTING.md)说明了如何复现。
+
+```sh
+go test -race ./...
+go vet ./...
+```
+
+[MIT 许可证](LICENSE) · [反馈问题](https://github.com/shubolab/netproxy/issues/new)

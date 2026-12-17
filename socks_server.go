@@ -29,32 +29,32 @@ func (s Server) serveSOCKS5(ctx context.Context, c net.Conn) {
 	}
 
 	var h [3]byte
-	if _, err := io.ReadFull(c, h[:]); err != nil || h[0] != 5 || h[2] != 0 {
+	if _, err := io.ReadFull(c, h[:]); err != nil || h[0] != socksVersion || h[2] != 0 {
 		return
 	}
 	reply := func(code byte) error {
 		// A chained proxy may not expose the final bind address.
-		_, err := c.Write([]byte{5, code, 0, 1, 0, 0, 0, 0, 0, 0})
+		_, err := c.Write([]byte{socksVersion, code, 0, socksIPv4, 0, 0, 0, 0, 0, 0})
 		return err
 	}
-	if h[1] != 1 {
-		reply(7)
+	if h[1] != socksConnect {
+		reply(7) // Command not supported.
 		return
-	} // Command not supported.
+	}
 	target, err := readTarget(c)
 	if err != nil {
-		reply(8)
+		reply(8) // Address type not supported.
 		return
 	}
 	if _, _, err := splitTarget(target); err != nil {
-		reply(8)
+		reply(8) // Address type not supported.
 		return
 	}
 	dialCtx, cancel := context.WithDeadline(ctx, deadline)
 	upstream, err := s.Dialer.DialContext(dialCtx, "tcp", target)
 	cancel()
 	if err != nil {
-		reply(1)
+		reply(1) // General SOCKS server failure.
 		return
 	}
 	defer upstream.Close()
@@ -68,30 +68,30 @@ func (s Server) serveSOCKS5(ctx context.Context, c net.Conn) {
 // Only accept the configured method, even when the client offers both.
 func (s Server) negotiate(c net.Conn) bool {
 	var version [1]byte
-	if _, err := io.ReadFull(c, version[:]); err != nil || version[0] != 5 {
+	if _, err := io.ReadFull(c, version[:]); err != nil || version[0] != socksVersion {
 		return false
 	}
 	methods, err := readField(c)
 	if err != nil {
 		return false
 	}
-	var method byte
+	method := authNone
 	if s.Authenticate != nil {
-		method = 2
+		method = authPassword
 	}
 	if !slices.Contains(methods, method) {
-		c.Write([]byte{5, 255})
+		c.Write([]byte{socksVersion, authRejected})
 		return false
 	}
-	if _, err = c.Write([]byte{5, method}); err != nil {
+	if _, err = c.Write([]byte{socksVersion, method}); err != nil {
 		return false
 	}
-	if method == 0 {
+	if method == authNone {
 		return true
 	}
 
 	// RFC 1929 uses its own subnegotiation version.
-	if _, err = io.ReadFull(c, version[:]); err != nil || version[0] != 1 {
+	if _, err = io.ReadFull(c, version[:]); err != nil || version[0] != passwordVersion {
 		return false
 	}
 	user, err := readField(c)
@@ -103,10 +103,10 @@ func (s Server) negotiate(c net.Conn) bool {
 		return false
 	}
 	if len(user) == 0 || len(password) == 0 || !s.Authenticate(string(user), string(password)) {
-		c.Write([]byte{1, 1})
+		c.Write([]byte{passwordVersion, 1})
 		return false
 	}
-	_, err = c.Write([]byte{1, 0})
+	_, err = c.Write([]byte{passwordVersion, 0})
 	return err == nil
 }
 
