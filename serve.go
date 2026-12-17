@@ -5,15 +5,30 @@ import (
 	"errors"
 	"io"
 	"net"
-	"net/http"
-	"net/http/httputil"
-	"slices"
 	"sync"
-	"time"
 )
 
-// Forward serves a fixed TCP target. Canceling ctx closes ln and active
-// connections. Forward waits for them to finish and returns ctx.Err().
+// Server accepts proxy clients and opens their requested connections using
+// Dialer. Use a trusted listener and restrict destinations in Dialer as needed.
+// Credentials alone do not encrypt the connection to the proxy.
+type Server struct {
+	// Dialer is required and must support concurrent calls.
+	Dialer Dialer
+
+	// Authenticate, if set, requires HTTP Basic proxy authentication or
+	// SOCKS5 username/password authentication. It may run concurrently.
+	// A nil callback permits unauthenticated clients.
+	Authenticate func(username, password string) bool
+}
+
+// Forward copies each accepted TCP connection to the same target via d.
+// For example, use a loopback listener to give a database GUI a local port.
+// Configure d to bound dial time if needed.
+//
+// After target validation Forward owns ln. Canceling ctx closes ln and
+// active connections, waits for handlers to return and returns ctx.Err().
+// An Accept error also stops all handlers. Individual dial or copy failures
+// close just that client connection.
 func Forward(ctx context.Context, ln net.Listener, target string, d Dialer) error {
 	if _, _, err := splitTarget(target); err != nil {
 		return err
@@ -24,64 +39,6 @@ func Forward(ctx context.Context, ln net.Listener, target string, d Dialer) erro
 			return
 		}
 		defer upstream.Close()
-		relay(ctx, c, upstream)
-	})
-}
-
-// ServeSOCKS5 serves unauthenticated SOCKS5 CONNECT on a trusted listener.
-// It has the same shutdown behavior as Forward.
-func ServeSOCKS5(ctx context.Context, ln net.Listener, d Dialer) error {
-	return serve(ctx, ln, func(ctx context.Context, c net.Conn) {
-		deadline := time.Now().Add(30 * time.Second)
-		c.SetDeadline(deadline)
-		var h [3]byte
-		if _, err := io.ReadFull(c, h[:2]); err != nil || h[0] != 5 {
-			return
-		}
-		methods := make([]byte, h[1])
-		if _, err := io.ReadFull(c, methods); err != nil {
-			return
-		}
-		if !slices.Contains(methods, 0) {
-			c.Write([]byte{5, 255})
-			return
-		}
-		if _, err := c.Write([]byte{5, 0}); err != nil {
-			return
-		}
-		if _, err := io.ReadFull(c, h[:]); err != nil || h[0] != 5 || h[2] != 0 {
-			return
-		}
-		reply := func(code byte) error {
-			// An upstream tunnel need not expose its remote bind address.
-			_, err := c.Write([]byte{5, code, 0, 1, 0, 0, 0, 0, 0, 0})
-			return err
-		}
-		if h[1] != 1 {
-			reply(7)
-			return
-		}
-		target, err := readTarget(c)
-		if err != nil {
-			reply(8)
-			return
-		}
-		if _, _, err := splitTarget(target); err != nil {
-			reply(8)
-			return
-		}
-		dialCtx, cancel := context.WithDeadline(ctx, deadline)
-		upstream, err := d.DialContext(dialCtx, "tcp", target)
-		cancel()
-		if err != nil {
-			reply(1)
-			return
-		}
-		defer upstream.Close()
-		if reply(0) != nil {
-			return
-		}
-		c.SetDeadline(time.Time{})
 		relay(ctx, c, upstream)
 	})
 }
@@ -112,51 +69,6 @@ func serve(parent context.Context, ln net.Listener, handle func(context.Context,
 			handle(ctx, c)
 		})
 	}
-}
-
-// HTTPHandler returns an unauthenticated HTTP forward proxy and HTTP/1.1
-// CONNECT handler. Serve only on a trusted listener. The caller controls
-// listener timeouts and must manage hijacked connections on shutdown.
-func HTTPHandler(d Dialer) http.Handler {
-	proxy := &httputil.ReverseProxy{
-		Rewrite:   func(pr *httputil.ProxyRequest) { pr.Out.Host = pr.Out.URL.Host },
-		Transport: &http.Transport{DialContext: d.DialContext, IdleConnTimeout: 90 * time.Second},
-	}
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.Method != http.MethodConnect {
-			if r.URL.Scheme != "http" || r.URL.Host == "" || r.URL.User != nil {
-				http.Error(w, "expected an absolute HTTP URL", http.StatusBadRequest)
-				return
-			}
-			proxy.ServeHTTP(w, r)
-			return
-		}
-		if r.ProtoMajor != 1 {
-			http.Error(w, "HTTP/1.1 required", http.StatusHTTPVersionNotSupported)
-			return
-		}
-		if _, _, err := splitTarget(r.Host); err != nil {
-			http.Error(w, "invalid target", http.StatusBadRequest)
-			return
-		}
-		upstream, err := d.DialContext(r.Context(), "tcp", r.Host)
-		if err != nil {
-			http.Error(w, "connect failed", http.StatusBadGateway)
-			return
-		}
-		defer upstream.Close()
-		c, rw, err := http.NewResponseController(w).Hijack()
-		if err != nil {
-			http.Error(w, "HTTP/1.1 required", http.StatusHTTPVersionNotSupported)
-			return
-		}
-		defer c.Close()
-		c.SetDeadline(time.Time{})
-		if _, err = io.WriteString(c, "HTTP/1.1 200 Connection Established\r\n\r\n"); err != nil {
-			return
-		}
-		relay(r.Context(), buffered(c, rw.Reader), upstream)
-	})
 }
 
 func closeWrite(c net.Conn) error {

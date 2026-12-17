@@ -88,6 +88,9 @@ func roundTrip(t *testing.T, d np.Dialer, target string) {
 		t.Fatal(err)
 	}
 	defer c.Close()
+	if got := c.RemoteAddr(); got.Network() != "tcp" || got.String() != target {
+		t.Fatalf("RemoteAddr = %s %s, want tcp %s", got.Network(), got, target)
+	}
 	cancel() // Cancellation after DialContext returns must leave the tunnel open.
 	c.SetDeadline(time.Now().Add(3 * time.Second))
 	if _, err = io.WriteString(c, "hello"); err != nil {

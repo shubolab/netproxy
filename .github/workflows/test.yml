@@ -6,15 +6,81 @@ permissions:
 
 jobs:
   test:
-    runs-on: ubuntu-latest
+    name: ${{ matrix.os }} / Go ${{ matrix.go }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 12
     strategy:
+      fail-fast: false
       matrix:
-        go: ['1.26.x', '1.27.x']
+        os: [ubuntu-latest, macos-latest, windows-latest]
+        go: ['1.27.x']
+        include:
+          - os: ubuntu-latest
+            go: '1.26.x'
     steps:
       - uses: actions/checkout@v7.0.1
       - uses: actions/setup-go@v7.1.0
         with:
           go-version: ${{ matrix.go }}
-      - run: test -z "$(gofmt -l .)"
       - run: go vet ./...
-      - run: go test -race -cover -timeout 1m ./...
+      - name: Run loopback demo
+        run: go run ./examples/chain
+      - name: Test on desktop platforms
+        if: runner.os != 'Linux'
+        run: go test -shuffle=on -timeout=1m ./...
+      - name: Test with race detector and report library coverage
+        if: runner.os == 'Linux'
+        run: |
+          go test -race -shuffle=on -timeout=1m -coverpkg=.,./sshproxy,./internal/... -coverprofile=coverage.out ./...
+          go tool cover -func=coverage.out | tee -a "$GITHUB_STEP_SUMMARY"
+
+  quality:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-go@v7.1.0
+        with:
+          go-version: '1.27.x'
+      - name: Check formatting and module files
+        run: |
+          files=$(gofmt -l .)
+          if [ -n "$files" ]; then echo "$files"; exit 1; fi
+          go mod tidy -diff
+          (cd integration/pgx && go mod tidy -diff)
+      - name: Check for known vulnerabilities in reachable code
+        run: go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./...
+      - name: Fuzz SOCKS5 reply framing
+        run: go test -run '^$' -fuzz '^FuzzSOCKS5Reply$' -fuzztime=10s -parallel=2 .
+
+  postgres:
+    name: pgx v5 / PostgreSQL 17
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: netproxy
+          POSTGRES_DB: postgres
+          POSTGRES_PASSWORD: netproxy-ci
+        ports:
+          - 5432/tcp
+        options: >-
+          --health-cmd "pg_isready -h 127.0.0.1 -U netproxy -d postgres"
+          --health-interval 2s --health-timeout 5s --health-retries 15
+    defaults:
+      run:
+        working-directory: integration/pgx
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-go@v7.1.0
+        with:
+          go-version: '1.27.x'
+          cache-dependency-path: integration/pgx/go.sum
+      - run: go vet ./...
+      - name: Check query cancellation and pool reuse through both hops
+        env:
+          NETPROXY_PG_PORT: ${{ job.services.postgres.ports[5432] }}
+          NETPROXY_PG_PASSWORD: netproxy-ci
+        run: go test -race -count=1 -v -timeout=30s ./...

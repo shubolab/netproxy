@@ -1,5 +1,3 @@
-// Package netproxy composes TCP tunnels and forwards local connections.
-// Hops run in the order supplied. Only the first address needs local DNS.
 package netproxy
 
 import (
@@ -11,7 +9,9 @@ import (
 	"strings"
 )
 
-// Dialer is implemented by *net.Dialer and *ssh.Client.
+// Dialer opens a connection to address. Implementations must allow concurrent
+// calls. A canceled context interrupts setup, never an established stream.
+// Both [net.Dialer] (by pointer) and an existing *ssh.Client satisfy Dialer.
 type Dialer interface {
 	DialContext(ctx context.Context, network, address string) (net.Conn, error)
 }
@@ -19,6 +19,7 @@ type Dialer interface {
 // DialFunc adapts a function to Dialer.
 type DialFunc func(context.Context, string, string) (net.Conn, error)
 
+// DialContext calls f with the supplied network and address.
 func (f DialFunc) DialContext(ctx context.Context, network, address string) (net.Conn, error) {
 	return f(ctx, network, address)
 }
@@ -27,15 +28,28 @@ func (f DialFunc) DialContext(ctx context.Context, network, address string) (net
 // a connection that owns the input on success. On failure Chain closes it.
 // Implementations must be safe for concurrent use and unblock on input close.
 type Hop interface {
+	// Address returns the proxy endpoint as host:port.
 	Address() string
+
+	// Connect asks this proxy to open a stream to target, which may be
+	// another hop. The caller has already connected conn to Address().
 	Connect(ctx context.Context, conn net.Conn, target string) (net.Conn, error)
 }
 
-// Chain uses a net.Dialer to reach the first hop. With zero hops it dials directly.
+// Chain builds a reusable dialer in client-to-destination order. With no
+// hops it returns a direct *net.Dialer. See [ChainFrom] for the dialing rules.
 func Chain(hops ...Hop) Dialer { return ChainFrom(&net.Dialer{}, hops...) }
 
-// ChainFrom uses first to reach the first hop. Do not mutate the hops after use.
-// A non-empty chain accepts network "tcp" and numeric ports.
+// ChainFrom uses first to reach the first hop. With no hops it returns first.
+// Configure first and the hops before use and keep their settings immutable.
+//
+// A non-empty chain accepts "tcp" and host:port addresses with numeric ports.
+// Only first needs to resolve the initial hop. Each proxy receives the next
+// address verbatim. A dial deadline covers setup across the entire chain.
+//
+// The resulting connection reports the requested target as its RemoteAddr,
+// including the original hostname. A new dial may resolve it to a different
+// IP. LocalAddr and deadline support depend on the underlying transport.
 func ChainFrom(first Dialer, hops ...Hop) Dialer {
 	if len(hops) == 0 {
 		return first
@@ -75,7 +89,9 @@ func ChainFrom(first Dialer, hops ...Hop) Dialer {
 				}
 				return nil, fmt.Errorf("hop %d (%T %s): %w", i+1, h, h.Address(), err)
 			}
-			conn = next
+			// Downstream clients (including pgx when sending CancelRequest)
+			// may dial RemoteAddr again. Never send them to the first proxy.
+			conn = &tunnelConn{Conn: next, target: targetAddr(target)}
 		}
 		if !stop() {
 			conn.Close()
@@ -84,6 +100,19 @@ func ChainFrom(first Dialer, hops ...Hop) Dialer {
 		return conn, nil
 	})
 }
+
+type targetAddr string
+
+func (a targetAddr) Network() string { return "tcp" }
+func (a targetAddr) String() string  { return string(a) }
+
+type tunnelConn struct {
+	net.Conn
+	target targetAddr
+}
+
+func (c *tunnelConn) RemoteAddr() net.Addr { return c.target }
+func (c *tunnelConn) CloseWrite() error    { return closeWrite(c.Conn) }
 
 func splitTarget(addr string) (string, uint16, error) {
 	host, p, err := net.SplitHostPort(addr)

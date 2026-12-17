@@ -10,23 +10,39 @@ import (
 	"net/netip"
 	"net/url"
 	"strconv"
+
+	"github.com/shubolab/netproxy/internal/handshake"
 )
 
-// SOCKS5 opens TCP tunnels. A non-nil User requires username/password
-// authentication. Hostnames are resolved at the proxy.
+// SOCKS5 is a SOCKS version 5 CONNECT hop (RFC 1928). It passes domain
+// names to the proxy for resolution and encodes IP literals directly.
 type SOCKS5 struct {
+	// Addr is the proxy's host:port.
 	Addr string
+
+	// User requires RFC 1929 authentication when non-nil. The username
+	// and password must each contain 1 to 255 bytes. SOCKS5 alone does
+	// not encrypt these credentials.
 	User *url.Userinfo
 }
 
+// Address returns the endpoint of this SOCKS5 server.
 func (s SOCKS5) Address() string { return s.Addr }
 
-// Connect negotiates the SOCKS5 CONNECT command.
-func (s SOCKS5) Connect(_ context.Context, c net.Conn, target string) (net.Conn, error) {
+// Connect requests a TCP tunnel on a connection already open to the proxy.
+// Cancellation closes c during setup. Close c on any error.
+func (s SOCKS5) Connect(ctx context.Context, c net.Conn, target string) (net.Conn, error) {
+	return handshake.Run(ctx, c, func() (net.Conn, error) {
+		return s.connect(c, target)
+	})
+}
+
+func (s SOCKS5) connect(c net.Conn, target string) (net.Conn, error) {
 	request, err := appendTarget([]byte{5, 1, 0}, target)
 	if err != nil {
 		return nil, err
 	}
+	// Offer only the requested method. Do not silently drop authentication.
 	var method byte
 	var auth []byte
 	if s.User != nil {
@@ -73,6 +89,7 @@ func (s SOCKS5) Connect(_ context.Context, c net.Conn, target string) (net.Conn,
 	if reply[1] != 0 {
 		return nil, fmt.Errorf("SOCKS5 CONNECT: reply code %d", reply[1])
 	}
+	// Consume the proxy bind address, leaving application bytes untouched.
 	if _, err = readTarget(c); err != nil {
 		return nil, err
 	}
