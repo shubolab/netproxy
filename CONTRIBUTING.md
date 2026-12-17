@@ -41,6 +41,19 @@ go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./...
 
 Fuzzing exercises the boundary between the SOCKS5 reply and application bytes. Its seed corpus runs with the normal tests. A clean vulnerability scan reflects the toolchain, reachable code and advisory database at scan time. It cannot establish that the code is free of defects.
 
+## Preview the documentation
+
+Edit matching pages in [docs/en](docs/en) and [docs/zh](docs/zh). From the repository root, use Python 3.12 in a virtual environment and a current Go toolchain.
+
+```sh
+python -m pip install -r tools/site/requirements.txt
+python tools/site/check_examples.py
+python tools/site/build.py _site/netproxy
+python -m http.server 8000 --bind 127.0.0.1 --directory _site
+```
+
+Open [the local preview](http://127.0.0.1:8000/netproxy/). The example check compares Go tokens across translations, vets and builds both against published modules in a temporary directory, then runs the four self-contained loopback programs. The [documentation workflow](.github/workflows/docs.yml) checks links and examples on pull requests and publishes from main.
+
 ## Sending a change
 
 Use `gofmt`, keep the root package free of external imports, and pair behavioral changes with a failing regression test. Keep the two READMEs and Go examples consistent when changing the API. Test both directions of a tunnel, including EOF and cancellation, when changing relay behavior.

@@ -1,0 +1,53 @@
+<svg viewBox="0 0 560 346" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Go → SOCKS5 → HTTP CONNECT → PostgreSQL">
+<defs>
+<pattern id="dots" x="8" y="8" width="17" height="17" patternUnits="userSpaceOnUse"><circle cx="1.5" cy="1.5" r="1.25" fill="#c1cee1"/></pattern>
+<radialGradient id="fade"><stop offset="55%" stop-color="white"/><stop offset="100%" stop-color="white" stop-opacity="0"/></radialGradient>
+<mask id="field"><ellipse cx="280" cy="173" rx="305" ry="205" fill="url(#fade)"/></mask>
+<g id="tile" stroke="#203a91" stroke-width="1.6" stroke-linejoin="round">
+<path d="M-62 0V16Q-62 20-57 23L-6 50Q0 53 6 50L57 23Q62 20 62 16V0Z" fill="#c4d7ff"/>
+<path d="M0 35V51L57 23Q62 20 62 16V0Z" fill="#8eacff"/>
+<path d="M-58-5L-7-32Q0-36 7-32L58-5Q66 0 58 5L7 32Q0 36-7 32L-58 5Q-66 0-58-5Z" fill="#f7faff"/>
+<path d="M-47 18l11 6m6 3 4 2" fill="none" stroke-width="3" stroke-linecap="round"/>
+</g>
+<g id="hop">
+<use href="#tile" y="10"/>
+<use href="#tile" y="-5"/>
+<path d="M-58-10L-7-37Q0-41 7-37L58-10Q66-5 58 0L7 27Q0 31-7 27L-58 0Q-66-5-58-10Z" fill="#2e56ef" stroke="#203a91" stroke-width="1.7"/>
+<path d="M-24-3l18-10m-6 0h6v4m30-2L6-1m6 0H6v-4M-7 5l16-20" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M21 41l10-5" stroke="#10eaac" stroke-width="4" stroke-linecap="round"/>
+</g>
+</defs>
+<rect width="560" height="346" fill="url(#dots)" mask="url(#field)"/>
+<g fill="none" stroke-width="1.2" stroke-dasharray="4 6" stroke="#acbde6">
+<path d="M10 158L280 300L551 157M10 197L281 54L551 197M20 254L435 35M141 300L529 94"/>
+</g>
+<path d="M75 214L211 142L351 216L489 143" stroke="#b7ccff" stroke-width="10" stroke-linejoin="round" fill="none"/>
+<path d="M75 214L211 142L351 216L489 143" stroke="#2347df" stroke-width="3.5" stroke-linejoin="round" fill="none"/>
+<g stroke="#2449ed" fill="#8bf6cd" stroke-width="2">
+<path d="M-8-6L8 0L-8 6Z" transform="translate(147,176) rotate(-28)"/>
+<path d="M-8-6L8 0L-8 6Z" transform="translate(284,181) rotate(28)"/>
+<path d="M-8-6L8 0L-8 6Z" transform="translate(424,177) rotate(-28)"/>
+</g>
+<use href="#tile" x="75" y="198"/>
+<path d="M44 186v-40q0-6 6-3l51 27q5 3 5 8v36l-5 3-57-31" stroke="#112674" fill="#4866c3" stroke-width="2" stroke-linejoin="round"/>
+<path d="M39 187v-39q0-5 6-2l51 27q5 3 5 8v36l-62-30Z" stroke="#112674" fill="#162b65" stroke-width="2"/>
+<path d="M39 187l-21 11q-3 2 1 4l53 28q4 2 8 0l21-13Z" fill="#dbe6ff" stroke="#183879" stroke-width="1.8"/>
+<path d="M41 195l40 21M36 198l36 19" stroke="#728cd2" stroke-width="2.4" stroke-linecap="round"/>
+<path d="M54 164l8 10-8 2m13 8 10 5" fill="none" stroke="#8bf6cd" stroke-width="3.5" stroke-linecap="round"/>
+<use href="#hop" x="211" y="114"/>
+<use href="#hop" x="351" y="187"/>
+<use href="#tile" x="489" y="128"/>
+<g stroke="#173080" stroke-width="1.7" fill="#ddedff">
+{% for y in [125,105,85] %}
+<g transform="translate(489,{{y}})">
+<path d="M-35-6v16a35 15 0 0 0 70 0V-6" fill="#aac5ff"/>
+<path d="M-20 9v9" stroke="#f1f7ff" stroke-width="7"/>
+<path d="M18 12v4M24 9v4" stroke="#214ee9" stroke-width="3" stroke-linecap="round"/>
+<ellipse rx="35" ry="15" cy="-6"/>
+</g>{% endfor %}
+<ellipse cx="489" cy="79" rx="22" ry="8" fill="#f7faff"/>
+</g>
+<g text-anchor="middle" fill="#1d3472" font-size="15" font-weight="600" font-family="ui-monospace, SFMono-Regular, Consolas, monospace">
+<text x="75" y="279">Go client</text><text x="211" y="52">SOCKS5</text>
+<text x="351" y="278">HTTP CONNECT</text><text x="489" y="40">PostgreSQL</text>
+</g></svg>

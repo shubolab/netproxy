@@ -1,0 +1,47 @@
+{% extends 'base.html' %}
+{% block main %}
+<main id="content">
+<section class="hero wrap">
+<div class="intro">
+<a class="tag" href="{{ repo }}/releases/tag/{{ version }}"><i></i> {{ version }} <span>/</span> Go 1.26+ <span>/</span> MIT</a>
+<h1>{% if zh %}用 Go 串联<br><em>TCP 代理</em>{% else %}TCP proxy chains<br><em>for Go.</em>{% endif %}</h1>
+<p>{% if zh %}用一个 <code>DialContext</code> 串联 SOCKS5、HTTP CONNECT 和 SSH。接入 Go 客户端，也能在本地做协议转换和端口转发。{% else %}Connect through SOCKS5, HTTP CONNECT and SSH with one <code>DialContext</code>. Plug it into a Go client, bridge proxy protocols, or forward a local port.{% endif %}</p>
+<div class="actions"><a class="primarybtn" href="{{ url(lang,'index') }}">{{ '快速上手' if zh else 'Get started' }} <span>→</span></a><a href="{{ repo }}">{{ '查看源码' if zh else 'View on GitHub' }} ↗</a></div>
+</div>
+<div class="art">{% include 'route.svg' %}</div>
+</section>
+<section class="try"><div class="wrap tryinner">
+<div class="trycopy">
+<div class="eyebrow">{{ '本地示例' if zh else 'Local demo' }}</div>
+<h2>{{ '一条命令，走完两跳' if zh else 'Two hops, one command' }}</h2>
+<p>{{ '示例会在本机启动两台代理和一个 HTTP 服务，发起请求，再自动关闭。无需账号或外部服务。' if zh else 'Start two proxies and an HTTP server on loopback. The demo sends one request and cleans up. No accounts or external servers needed.' }}</p>
+<a href="{{ repo }}/blob/{{ version }}/examples/chain/main.go">{{ '查看示例代码' if zh else 'Read the demo source' }} ↗</a>
+</div>
+<div class="terminal"><div class="switch">
+<button data-demo="run" aria-pressed="true">{{ '运行示例' if zh else 'Run demo' }}</button>
+<button data-demo="go" aria-pressed="false">{{ 'Go 代码' if zh else 'Go snippet' }}</button>
+<button data-demo="install" aria-pressed="false">{{ '安装' if zh else 'Install' }}</button>
+<button data-copy aria-label="{{ '复制' if zh else 'Copy' }}">{% include 'copy.html' %}{{ '复制' if zh else 'Copy' }}</button>
+</div>
+<div class="panel" id="run"><pre><span>$ </span><code>go run github.com/shubolab/netproxy/examples/chain@{{ version }}</code></pre><pre class="out">SOCKS5 -&gt; HTTP CONNECT -&gt; 200 OK: hello from the origin</pre></div>
+<div class="panel" id="go" hidden><pre><code>d := netproxy.Chain(
+    netproxy.SOCKS5{Addr: <span>"127.0.0.1:1080"</span>},
+    netproxy.HTTP{Addr: <span>"proxy.internal:8080"</span>},
+)
+conn, err := d.DialContext(ctx, <span>"tcp"</span>, <span>"db.internal:5432"</span>)</code></pre></div>
+<div class="panel" id="install" hidden><pre><span>$ </span><code>go get github.com/shubolab/netproxy@{{ version }}</code></pre></div>
+</div>
+</div></section>
+<section class="wrap directory">
+<div class="eyebrow">{{ '使用指南' if zh else 'Guides' }}</div>
+<h2>{{ '选择接入方式' if zh else 'Find your integration' }}</h2>
+<div class="columns">
+{% for title,items in [(('拨号与代理链' if zh else 'Dial a connection'), ['index','chain','http-client']), (('接入应用' if zh else 'Connect an app'), ['pgx','ssh','forward']), (('协议转换与认证' if zh else 'Bridge protocols'), ['http-to-socks5','socks5-to-http','authentication'])] %}
+<div><h3>{{ title }}</h3>{% for key in items %}<a href="{{ url(lang,key) }}">{{ names[key] }}<span>→</span></a>{% endfor %}</div>
+{% endfor %}
+</div>
+<div class="feature"><div><div class="eyebrow">{{ '调试手记' if zh else 'Debugging notes' }}</div>
+<a href="{{ post }}">{{ 'pgx 走代理时，PostgreSQL 查询真的取消了吗？' if zh else 'Did PostgreSQL actually cancel the query?' }} ↗</a></div><a href="{{ url(lang,'troubleshooting') }}">{{ names['troubleshooting'] }} →</a></div>
+</section>
+</main>
+{% endblock %}

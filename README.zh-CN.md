@@ -1,6 +1,6 @@
 # netproxy
 
-[English](README.md) · [Go API](https://pkg.go.dev/github.com/shubolab/netproxy) · [代码示例](example_test.go) · [PostgreSQL 集成测试](integration/pgx) · [MIT](LICENSE)
+[中文文档](https://shubolab.github.io/netproxy/zh/) · [English](README.md) · [Context7](https://context7.com/shubolab/netproxy) · [Go API](https://pkg.go.dev/github.com/shubolab/netproxy) · [代码示例](example_test.go) · [PostgreSQL 集成测试](integration/pgx) · [MIT](LICENSE)
 
 [![Go 测试](https://github.com/shubolab/netproxy/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/shubolab/netproxy/actions/workflows/test.yml)
 [![Go Reference](https://pkg.go.dev/badge/github.com/shubolab/netproxy.svg)](https://pkg.go.dev/github.com/shubolab/netproxy)
@@ -88,6 +88,8 @@ func openPool(ctx context.Context, dsn string, d netproxy.Dialer) (*pgxpool.Pool
 用 `pool.Ping(ctx)` 验证连通性，用完通过 `pool.Close()` 关闭连接池。数据库 TLS 仍通过 DSN 配置。
 
 **显式取消查询需要再建一条连接。** pgx 的 `CancelRequest` 会重新拨号到原连接的 `RemoteAddr()`。非空代理链会返回最初请求的目标地址，保留原始域名。如果 DNS 或负载均衡会把新连接分到其他实例，需确保取消请求能回到执行查询的那台数据库。[集成测试](integration/pgx/pgx_test.go)分别验证了数据库返回 `57014` 和客户端超时两种行为。
+
+参阅[完整的 pgx 连接池示例](https://shubolab.github.io/netproxy/zh/pgx/)和[双跳代理下的查询取消复现实验](https://shubolab.github.io/posts/pgx-proxy-cancel/)。
 
 ## 如何在 HTTP 和 SOCKS5 之间转换？
 

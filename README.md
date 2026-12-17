@@ -1,6 +1,6 @@
 # netproxy
 
-[中文文档](README.zh-CN.md) · [Go API](https://pkg.go.dev/github.com/shubolab/netproxy) · [Examples](example_test.go) · [PostgreSQL test](integration/pgx) · [MIT](LICENSE)
+[Documentation](https://shubolab.github.io/netproxy/) · [简体中文](README.zh-CN.md) · [Context7](https://context7.com/shubolab/netproxy) · [Go API](https://pkg.go.dev/github.com/shubolab/netproxy) · [Examples](example_test.go) · [PostgreSQL test](integration/pgx) · [MIT](LICENSE)
 
 [![Go tests](https://github.com/shubolab/netproxy/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/shubolab/netproxy/actions/workflows/test.yml)
 [![Go Reference](https://pkg.go.dev/badge/github.com/shubolab/netproxy.svg)](https://pkg.go.dev/github.com/shubolab/netproxy)
@@ -89,6 +89,8 @@ func openPool(ctx context.Context, dsn string, d netproxy.Dialer) (*pgxpool.Pool
 Call `pool.Ping(ctx)` to check connectivity and `pool.Close()` when finished. Keep the database's TLS settings in the DSN.
 
 **Query cancellation needs a second connection.** pgx's explicit `CancelRequest` dials the original connection's `RemoteAddr()`. A non-empty chain reports the requested target, including its hostname. If DNS or a load balancer can choose a different backend on each dial, arrange for cancellation to reach the same database instance. The [integration test](integration/pgx/pgx_test.go) checks PostgreSQL's `57014` response separately from a client timeout.
+
+See the [complete pgx pool example](https://shubolab.github.io/netproxy/en/pgx/) and [how to verify a cancellation through two proxies](https://shubolab.github.io/posts/pgx-proxy-cancel/en/).
 
 ## How do I bridge HTTP and SOCKS5?
 

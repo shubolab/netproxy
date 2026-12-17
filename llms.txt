@@ -4,6 +4,9 @@
 
 ## Start here
 
+- [Documentation](https://shubolab.github.io/netproxy/) · [中文文档](https://shubolab.github.io/netproxy/zh/)
+- [Guide index](https://shubolab.github.io/netproxy/llms.txt) · [Full Markdown](https://shubolab.github.io/netproxy/llms-full.txt) · [Context7](https://context7.com/shubolab/netproxy)
+- [Debugging pgx cancellation through two proxies](https://shubolab.github.io/posts/pgx-proxy-cancel/en/) · [中文复现实验](https://shubolab.github.io/posts/pgx-proxy-cancel/)
 - [Go API](https://pkg.go.dev/github.com/shubolab/netproxy): Chain, ChainFrom, Dialer, Hop, HTTP, SOCKS5, Server, HTTPHandler, ServeSOCKS5 and Forward.
 - [English guide](https://github.com/shubolab/netproxy/blob/main/README.md): Installation, proxy direction, net/http, pgx and listener authentication.
 - [中文指南](https://github.com/shubolab/netproxy/blob/main/README.zh-CN.md): Go 多级代理、HTTP 与 SOCKS5 转换、数据库端口转发和 SSH 跳板机。

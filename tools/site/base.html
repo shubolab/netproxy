@@ -1,0 +1,46 @@
+{% set other = "en" if zh else "zh" %}
+{% set LANG = 'zh-CN' if zh else 'en' %}
+<!doctype html>
+<html lang="{{ LANG }}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ title }} · netproxy</title>
+<meta name="description" content="{{ desc }}">
+<link rel="canonical" href="{{ canonical }}">
+<link rel="alternate" hreflang="en" href="{{ domain }}{{ url('en',slug) }}">
+<link rel="alternate" hreflang="zh-CN" href="{{ domain }}{{ url('zh',slug) }}">
+<link rel="alternate" hreflang="x-default" href="{{ domain }}{{ url('en',slug) }}">
+{% if slug %}<link rel="alternate" type="text/markdown" href="{{ base }}markdown/{{ lang }}/{{ slug }}.md">{% endif %}
+<meta property="og:title" content="{{ title }} · netproxy">
+<meta property="og:description" content="{{ desc }}">
+<meta property="og:type" content="{{ 'article' if slug else 'website' }}">
+<meta property="og:url" content="{{ canonical }}">
+<meta property="og:locale" content="{{ 'zh_CN' if zh else 'en_US' }}">
+<link rel="icon" href="{{ base }}logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="{{ base }}style.css">
+<script src="{{ base }}app.js" defer></script>
+<script type="application/ld+json">{{ {"@context":"https://schema.org","@type":"TechArticle" if slug else "WebSite","name":title+" · netproxy","description":desc,"inLanguage":LANG,"url":canonical,"author":{"@type":"Person","name":"shubolab","url":domain}}|tojson }}</script>
+</head>
+<body data-base="{{ base }}">
+<a class="skip" href="#content">{{ '跳到正文' if zh else 'Skip to content' }}</a>
+<header class="top"><div class="bar">
+<a class="brand" href="{{ url(lang) }}"><img alt="" width="33" height="33" src="{{ base }}logo.svg">netproxy</a>
+<nav class="primary">
+<a {% if slug %}class="active"{% endif %} href="{{ url(lang,'index') }}">{{ '文档' if zh else 'Docs' }}</a>
+<a href="{{ api }}">Go API <span>↗</span></a>
+<a href="{{ post }}">{{ '博客' if zh else 'Blog' }} <span>↗</span></a>
+</nav>
+<div class="tools">
+<button class="find" type="button" aria-label="{{ '搜索文档' if zh else 'Search documentation' }}"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="M15.5 15.5L21 21"/></svg><span>{{ '搜索文档' if zh else 'Search docs' }}</span><kbd>/</kbd></button>
+<a class="language" href="{{ url(other,slug) }}" hreflang="{{ 'en' if zh else 'zh-CN' }}"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><ellipse cx="12" cy="12" rx="4" ry="10"/><path d="M2 12h20"/></svg>{{ 'English' if zh else '中文' }}</a>
+<a class="gh" href="{{ repo }}" aria-label="GitHub"><svg viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M12 0C5.37 0 0 5.37 0 12c0 5.3 3.44 9.8 8.21 11.38.60.11.82-.26.82-.58l-.02-2.23c-3.34.73-4.04-1.42-4.04-1.42-.54-1.39-1.33-1.76-1.33-1.76-1.09-.74.08-.73.08-.73 1.2.09 1.84 1.24 1.84 1.24 1.07 1.83 2.81 1.30 3.49.99.11-.78.42-1.3.76-1.6-2.67-.31-5.47-1.34-5.47-5.94 0-1.31.47-2.38 1.24-3.22-.14-.30-.54-1.52.10-3.18 0 0 1.01-.32 3.30 1.23a11.48 11.48 0 0 1 6.02 0c2.29-1.55 3.3-1.23 3.3-1.23.64 1.66.24 2.88.12 3.18.77.84 1.23 1.91 1.23 3.22 0 4.61-2.81 5.63-5.49 5.93.43.38.81 1.11.81 2.24l-.01 3.32c0 .32.21.70.82.58A12 12 0 0 0 12 0Z"/></svg></a>
+</div>
+</div></header>
+{% block main %}{% endblock %}
+<footer><div class="wrap"><span>netproxy &nbsp; / &nbsp; <a href="{{ repo }}/blob/main/LICENSE">MIT</a> &nbsp; / &nbsp; <a href="{{ domain }}/">shubolab</a></span><a href="https://context7.com/shubolab/netproxy">Context7</a><a href="{{ base }}llms.txt">llms.txt</a><a href="{{ repo }}/releases/tag/{{ version }}">{{ '版本说明' if zh else 'Release notes' }} ↗</a></div></footer>
+<dialog id="search" aria-label="{{ '搜索文档' if zh else 'Search documentation' }}">
+<form method="dialog"><input autocomplete="off" type="search" placeholder="{{ '搜索主题、协议、API…' if zh else 'Search topics, protocols, APIs…' }}" aria-label="{{ '关键词' if zh else 'Keywords' }}"><button aria-label="{{ '关闭' if zh else 'Close' }}">Esc</button></form>
+<div class="results" aria-live="polite"></div></dialog>
+</body>
+</html>

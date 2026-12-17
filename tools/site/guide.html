@@ -1,0 +1,26 @@
+{% extends 'base.html' %}
+{% macro menu() %}
+{% for key,name in names.items() %}
+{% if key in groups %}<strong>{{ groups[key] }}</strong>{% endif %}
+<a href="{{ url(lang,key) }}" {% if slug==key %}aria-current="page"{% endif %}>{{ name }}</a>
+{% endfor %}
+{% endmacro %}
+{% block main %}
+<details class="mobilemenu"><summary>{{ '浏览文档' if zh else 'Browse docs' }} <span>{{ names[slug] }}</span></summary><nav>{{ menu() }}<a href="{{ api }}">Go API ↗</a><a href="{{ post }}">{{ '博客' if zh else 'Blog' }} ↗</a></nav></details>
+<div class="layout">
+<nav class="side" aria-label="{{ '文档' if zh else 'Documentation' }}">{{ menu() }}</nav>
+<main id="content" class="guide">
+<div class="eyebrow"><a href="{{ url(lang) }}">netproxy</a> <span>/</span> {{ names[slug] }}</div>
+<h1>{{ title }}</h1>
+<article>{{ body|safe }}</article>
+<div class="raw"><a href="{{ base }}markdown/{{ lang }}/{{ slug }}.md">{{ '查看 Markdown' if zh else 'View Markdown' }}</a><a href="{{ repo }}/blob/main/docs/{{ lang }}/{{ slug }}.md">{{ '在 GitHub 查看' if zh else 'Source on GitHub' }} ↗</a></div>
+<nav class="pager">{% if previous %}<a href="{{ url(lang,previous) }}">← {{ names[previous] }}</a>{% endif %}
+{% if following %}<a href="{{ url(lang,following) }}">{{ names[following] }} →</a>{% endif %}</nav>
+</main>
+<aside class="toc">
+<strong>{{ '本页内容' if zh else 'On this page' }}</strong>
+{% for anchor,heading in toc %}<a href="#{{ anchor }}">{{ heading }}</a>{% endfor %}
+<hr><a href="{{ api }}">Go API ↗</a><a href="{{ repo }}/issues/new">{{ '反馈问题' if zh else 'Report an issue' }} ↗</a>
+</aside>
+</div>
+{% endblock %}
