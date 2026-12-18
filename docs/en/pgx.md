@@ -16,7 +16,7 @@ Use `host:port` for each proxy address. Check that the HTTP proxy allows CONNECT
 
 ## Try a real query
 
-The [pgxproxy example](https://github.com/shubolab/netproxy/tree/main/integration/pgx/cmd/pgxproxy) uses a separate Go module. From a checkout of the main branch, substitute your proxy addresses and a TCP database URL. Configure credentials (for example via `.pgpass`) and the CA trusted by pgx. Keep the name on the database certificate in the URL for `sslmode=verify-full`.
+The [pgxproxy example](https://github.com/shubolab/netproxy/tree/v0.1.1/integration/pgx/cmd/pgxproxy) uses a separate Go module. Run the commands from the root of the v0.1.1 repository checkout. Replace the proxy addresses and TCP database URL with your own. Configure credentials (for example via `.pgpass`) and the CA trusted by pgx. Keep the name on the database certificate in the URL for `sslmode=verify-full`.
 
 ```sh
 cd integration/pgx
@@ -28,14 +28,14 @@ go run ./cmd/pgxproxy -http proxy.internal:8080 -proxy-dns -single
 go run ./cmd/pgxproxy -socks5 127.0.0.1:1080 -http proxy.internal:8080 -proxy-dns
 ```
 
-The example runs `SELECT 6 * 7` with a ten-second deadline. It uses a pool by default. Add `-single` for one connection or omit `-proxy-dns` to use the local resolver. The example requires at least one proxy. To test without external proxies, run the [loopback tests with a disposable PostgreSQL instance](https://github.com/shubolab/netproxy/tree/main/integration/pgx).
+The example runs `SELECT 6 * 7` with a ten-second deadline. It uses a pool by default. Add `-single` for one connection or omit `-proxy-dns` to use the local resolver. The example requires at least one proxy. To test without external proxies, run the [loopback tests with a disposable PostgreSQL instance](https://github.com/shubolab/netproxy/tree/v0.1.1/integration/pgx).
 
 ## How do I wire this into pgxpool or pgx.ConnectConfig?
 
 Install the dependencies in your application's Go module.
 
 ```sh
-go get github.com/shubolab/netproxy@v0.1.0
+go get github.com/shubolab/netproxy@v0.1.1
 go get github.com/jackc/pgx/v5/pgxpool@v5.9.2
 ```
 
@@ -104,10 +104,12 @@ A client returning `context.DeadlineExceeded` tells you when the client stopped 
 
 A non-empty netproxy chain reports the requested destination, such as `db.internal:5432`. If DNS or a load balancer can choose a different backend for each connection, make sure cancellation reaches the PostgreSQL instance running that query.
 
-The [integration test](https://github.com/shubolab/netproxy/blob/v0.1.0/integration/pgx/pgx_test.go#L30-L150) checks three outcomes independently.
+The [integration test](https://github.com/shubolab/netproxy/blob/v0.1.1/integration/pgx/pgx_test.go#L30-L150) checks three outcomes independently.
 
 1. An observer sees the query sleeping in `pg_stat_activity`. After an explicit cancel request, the query returns SQLSTATE `57014`.
 2. A separate query reaches the client deadline.
 3. The pool can still execute `SELECT 6 * 7` and return `42`.
 
 Read the [debugging write-up](https://shubolab.github.io/posts/pgx-proxy-cancel/en/) for the original failure and how the test distinguishes these outcomes.
+
+The [four-dialer comparison](https://shubolab.github.io/posts/pgx-proxy-remoteaddr/en/) traces the cancellation target at the last hop and shows how to adapt `RemoteAddr()` on an existing connection.

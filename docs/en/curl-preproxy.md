@@ -19,7 +19,7 @@ curl -q --fail --silent --show-error --max-time 5 --noproxy '' \
 | `--proxy http://proxy.internal:3128` | The second hop receives the HTTP proxy request. |
 | [`--proxytunnel`](https://curl.se/docs/manpage.html#--proxytunnel) | The HTTP proxy handles `CONNECT app.internal:8080` and resolves the origin. |
 
-With `github.com/shubolab/netproxy@v0.1.0` installed, create the client once. Call `TunnelClient("127.0.0.1:1080", "proxy.internal:3128")`, then `client.Get("http://app.internal:8080/health")`. Check the error, status and body, then close the response body.
+With `github.com/shubolab/netproxy@v0.1.1` installed, create the client once. Call `TunnelClient("127.0.0.1:1080", "proxy.internal:3128")`, then `client.Get("http://app.internal:8080/health")`. Check the error, status and body, then close the response body.
 
 ```go
 package route
@@ -49,10 +49,10 @@ With a plain HTTP URL, curl can send an absolute-form GET to its HTTP proxy. The
 
 ## Compare both clients on the same local route
 
-With curl installed, run this in a checkout of the current main branch. No external proxy or database is required.
+With curl installed, run this from the repository root at v0.1.1. No external proxy or database is required.
 
 ```sh
 go test -count=1 -v -run '^TestCurlPreproxy$' ./examples/chain
 ```
 
-The [test](https://github.com/shubolab/netproxy/blob/main/examples/chain/preproxy_test.go) gives each hop one allowed destination. It runs curl and the Go client and requires both to receive `ok` from `app.invalid`. Check for PASS on the named test. A missing curl executable produces SKIP. For non-HTTP applications, reuse the [TCP dialer](chain.md).
+The [test](https://github.com/shubolab/netproxy/blob/v0.1.1/examples/chain/preproxy_test.go) gives each hop one allowed destination. It runs curl and the Go client and requires both to receive `ok` from `app.invalid`. Check for PASS on the named test. A missing curl executable produces SKIP. For non-HTTP applications, reuse the [TCP dialer](chain.md).

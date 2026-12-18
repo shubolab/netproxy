@@ -10,7 +10,7 @@ Use `redis.Options.Dialer` for go-redis or `mysql.Config.DialFunc` for go-sql-dr
 Install the dependencies for the helpers you use in a Go module. Save each Go block in its own file in package `route`.
 
 ```sh
-go get github.com/shubolab/netproxy@v0.1.0
+go get github.com/shubolab/netproxy@v0.1.1
 go get github.com/redis/go-redis/v9@v9.24.1
 go get github.com/go-sql-driver/mysql@v1.11.0
 ```

@@ -7,10 +7,10 @@ netproxy 可以让 Go 应用通过一台或多台代理连接 TCP 服务。如�
 使用 Go 1.26 或更新版本的最新补丁。无需克隆仓库、注册代理账号或安装数据库。
 
 ```sh
-go run github.com/shubolab/netproxy/examples/chain@v0.1.0
+go run github.com/shubolab/netproxy/examples/chain@v0.1.1
 ```
 
-[示例程序](https://github.com/shubolab/netproxy/blob/v0.1.0/examples/chain/main.go)在回环地址分配临时端口，把一次 HTTP 请求依次发给 SOCKS5 和 HTTP CONNECT 代理，收到响应后自动关停。正常输出如下。
+[示例程序](https://github.com/shubolab/netproxy/blob/v0.1.1/examples/chain/main.go)在回环地址分配临时端口，把一次 HTTP 请求依次发给 SOCKS5 和 HTTP CONNECT 代理，收到响应后自动关停。正常输出如下。
 
 ```text
 SOCKS5 -> HTTP CONNECT -> 200 OK: hello from the origin
@@ -21,7 +21,7 @@ SOCKS5 -> HTTP CONNECT -> 200 OK: hello from the origin
 在已有 `go.mod` 的目录里运行以下命令。新项目可以先执行 `go mod init example.org/proxy-demo`。
 
 ```sh
-go get github.com/shubolab/netproxy@v0.1.0
+go get github.com/shubolab/netproxy@v0.1.1
 ```
 
 将下面的程序保存为 `main.go`。这次需要一台可以实际访问的 SOCKS5 代理和一个 TCP 目标，地址格式都是 `主机:端口`。
@@ -78,4 +78,4 @@ go run . 127.0.0.1:1080 db.internal:5432
 
 拨号器可以只创建一次并供多个 goroutine 复用，使用期间请保持配置不变。每次拨号成功后，调用方负责关闭返回的连接。建连结束后，拨号用的 context 到期不会断开已有连接。
 
-主包仅使用 Go 标准库和仓库内代码。[SSH 适配器](ssh.md)依赖 `golang.org/x/crypto/ssh`。0.1.0 版支持 TCP 数据流，暂不支持 UDP ASSOCIATE、SOCKS BIND 或 HTTP/2 CONNECT。
+主包仅使用 Go 标准库和仓库内代码。[SSH 适配器](ssh.md)依赖 `golang.org/x/crypto/ssh`。0.1.1 版支持 TCP 数据流，暂不支持 UDP ASSOCIATE、SOCKS BIND 或 HTTP/2 CONNECT。

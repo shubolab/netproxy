@@ -4,7 +4,7 @@
 
 ## 通过隧道接收服务端问候语
 
-在 Go 模块中把代码保存为 `main.go`，执行 `go get github.com/shubolab/netproxy@v0.1.0` 和 `go run .`。示例在回环地址上启动 HTTP 代理，用 `net.Pipe` 模拟目标服务。
+在 Go 模块中把代码保存为 `main.go`，执行 `go get github.com/shubolab/netproxy@v0.1.1` 和 `go run .`。示例在回环地址上启动 HTTP 代理，用 `net.Pipe` 模拟目标服务。
 
 ```go
 package main
@@ -61,7 +61,7 @@ func main() {
 }
 ```
 
-程序输出 `ready`。这个目标服务会主动发送第一条消息。问候语和 HTTP 成功响应可能在同一次读取中到达，因此 CONNECT 客户端必须保留握手时已经读入缓冲区的业务数据。[问候语缓冲测试](https://github.com/shubolab/netproxy/blob/v0.1.0/netproxy_test.go)还用更长的数据验证了这一点。
+程序输出 `ready`。这个目标服务会主动发送第一条消息。问候语和 HTTP 成功响应可能在同一次读取中到达，因此 CONNECT 客户端必须保留握手时已经读入缓冲区的业务数据。[问候语缓冲测试](https://github.com/shubolab/netproxy/blob/v0.1.1/netproxy_test.go)还用更长的数据验证了这一点。
 
 ## 换成真实 HTTP 或 HTTPS 代理
 

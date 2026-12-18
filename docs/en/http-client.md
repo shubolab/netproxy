@@ -10,7 +10,7 @@ For a single HTTP, HTTPS or SOCKS5 proxy, Go's `http.Transport.Proxy` is usually
 
 ## Build a reusable client
 
-Install `go get github.com/shubolab/netproxy@v0.1.0` in your Go module. This client reaches a SOCKS5 server first and then asks an HTTP proxy for a CONNECT tunnel to the origin.
+Install `go get github.com/shubolab/netproxy@v0.1.1` in your Go module. This client reaches a SOCKS5 server first and then asks an HTTP proxy for a CONNECT tunnel to the origin.
 
 ```go
 package route

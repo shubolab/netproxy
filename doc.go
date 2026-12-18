@@ -1,5 +1,6 @@
-// Package netproxy builds TCP proxy chains from SOCKS5, HTTP CONNECT and
-// HTTPS proxies. The sshproxy subpackage adds SSH direct-tcpip forwarding.
+// Package netproxy builds TCP proxy chains over SOCKS5, HTTP CONNECT and
+// HTTPS with a DialContext method for pgx, net/http and other Go clients.
+// The sshproxy subpackage adds SSH direct-tcpip forwarding.
 //
 // # Dialing
 //
@@ -13,9 +14,20 @@
 //	)
 //	conn, err := d.DialContext(ctx, "tcp", "db.internal:5432")
 //
-// Pass the method d.DialContext to [net/http.Transport.DialContext] or a
-// database driver such as pgx. To reuse an existing dialer or SSH client
-// for the first leg, use [ChainFrom]. Always close successful connections.
+// Set [net/http.Transport.DialContext] to d.DialContext for HTTP requests.
+// To reuse an existing dialer or SSH client for the first leg, use [ChainFrom].
+// Always close successful connections.
+//
+// # PostgreSQL with pgx
+//
+// Set DialFunc on a pgx connection config, or ConnConfig.DialFunc on a
+// pgxpool config, to d.DialContext. If only the proxy can resolve the
+// database hostname, use LookupFunc to pass the name through unchanged.
+// See the [pgx and pgxpool guide] for both configurations.
+//
+// A non-empty chain reports the requested destination as RemoteAddr.
+// This lets pgx dial the database again for CancelRequest. If the hostname
+// resolves to multiple servers, route both dials to the same instance.
 //
 // # Serving
 //
@@ -27,4 +39,6 @@
 // allow any client that can reach them to dial through the supplied dialer.
 // Use [Server] to require client credentials.
 // Use [DialFunc] to enforce application-specific destination policies.
+//
+// [pgx and pgxpool guide]: https://shubolab.github.io/netproxy/en/pgx/
 package netproxy

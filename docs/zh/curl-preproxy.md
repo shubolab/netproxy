@@ -19,7 +19,7 @@ curl -q --fail --silent --show-error --max-time 5 --noproxy '' \
 | `--proxy http://proxy.internal:3128` | 第二跳接收 HTTP 代理请求。 |
 | [`--proxytunnel`](https://curl.se/docs/manpage.html#--proxytunnel) | HTTP 代理处理 `CONNECT app.internal:8080` 并解析目标域名。 |
 
-安装 `github.com/shubolab/netproxy@v0.1.0` 后，用 `TunnelClient("127.0.0.1:1080", "proxy.internal:3128")` 创建可复用的客户端。然后调用 `client.Get("http://app.internal:8080/health")`，检查错误、状态码和响应内容，最后关闭响应体。
+安装 `github.com/shubolab/netproxy@v0.1.1` 后，用 `TunnelClient("127.0.0.1:1080", "proxy.internal:3128")` 创建可复用的客户端。然后调用 `client.Get("http://app.internal:8080/health")`，检查错误、状态码和响应内容，最后关闭响应体。
 
 ```go
 package route
@@ -49,10 +49,10 @@ func TunnelClient(socksAddr, httpAddr string) *http.Client {
 
 ## 怎么在同一条本地路径上对比两个客户端？
 
-安装 curl，在仓库当前 main 分支的根目录执行下方命令。无须外部代理或数据库。
+安装 curl 后，在检出 v0.1.1 的仓库根目录执行下方命令。无须外部代理或数据库。
 
 ```sh
 go test -count=1 -v -run '^TestCurlPreproxy$' ./examples/chain
 ```
 
-[对照测试](https://github.com/shubolab/netproxy/blob/main/examples/chain/preproxy_test.go)让每一跳只认识一个目标，分别用 curl 和 Go 访问 `app.invalid`，要求两次都读到 `ok`。请检查这个测试本身是否显示 PASS。找不到 curl 时会显示 SKIP。其他应用协议可以直接复用 [TCP 拨号器](chain.md)。
+[对照测试](https://github.com/shubolab/netproxy/blob/v0.1.1/examples/chain/preproxy_test.go)让每一跳只认识一个目标，分别用 curl 和 Go 访问 `app.invalid`，要求两次都读到 `ok`。请检查这个测试本身是否显示 PASS。找不到 curl 时会显示 SKIP。其他应用协议可以直接复用 [TCP 拨号器](chain.md)。

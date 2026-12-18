@@ -4,7 +4,7 @@ Use `netproxy.Forward` when a client can choose a host and port but has no proxy
 
 ## Run a loopback example
 
-Save this as `main.go` in a Go module. Run `go get github.com/shubolab/netproxy@v0.1.0`, then `go run .`. The OS picks two unused ports. A local HTTP request makes it easy to see which server answered.
+Save this as `main.go` in a Go module. Run `go get github.com/shubolab/netproxy@v0.1.1`, then `go run .`. The OS picks two unused ports. A local HTTP request makes it easy to see which server answered.
 
 ```go
 package main
@@ -73,4 +73,4 @@ This port has no proxy authentication. Any local process with access can reach t
 
 The dialer's timeout above applies to each outgoing dial. For a [multi-hop chain](chain.md), use a `netproxy.DialFunc` that derives a fresh timeout context for each `DialContext` call. A timeout on the context passed to `Forward` stops the entire listener and active connections.
 
-A failed dial closes just that client. Canceling the parent context closes the listener, waits for handlers to finish and returns `context.Canceled`. See the [active-stream shutdown test](https://github.com/shubolab/netproxy/blob/v0.1.0/server_test.go) and [SSH forwarding guide](ssh.md).
+A failed dial closes just that client. Canceling the parent context closes the listener, waits for handlers to finish and returns `context.Canceled`. See the [active-stream shutdown test](https://github.com/shubolab/netproxy/blob/v0.1.1/server_test.go) and [SSH forwarding guide](ssh.md).

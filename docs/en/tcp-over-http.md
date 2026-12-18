@@ -10,7 +10,7 @@ A regular HTTP reverse proxy or a server accepting POST requests cannot substitu
 
 ## Can I test without a proxy account?
 
-In a new directory run `go mod init example.org/tunnel`, then `go get github.com/shubolab/netproxy@v0.1.0`. Save this as `main.go` and run `go run .`. The test service sends a greeting as soon as the proxy connects. Only the proxy knows the mapping for `greeting.invalid`.
+In a new directory run `go mod init example.org/tunnel`, then `go get github.com/shubolab/netproxy@v0.1.1`. Save this as `main.go` and run `go run .`. The test service sends a greeting as soon as the proxy connects. Only the proxy knows the mapping for `greeting.invalid`.
 
 ```go
 package main

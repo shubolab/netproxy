@@ -1,14 +1,14 @@
 # netproxy
 
-[中文文档](https://shubolab.github.io/netproxy/zh/) · [English](README.md) · [Context7](https://context7.com/shubolab/netproxy) · [Go API](https://pkg.go.dev/github.com/shubolab/netproxy) · [代码示例](example_test.go) · [PostgreSQL 集成测试](integration/pgx) · [MIT](LICENSE)
+**netproxy 是一个 Go TCP 代理库，可以把 SOCKS5、HTTP CONNECT 和 HTTPS 代理串成一条链。** 将同一个 `DialContext` 交给 `net/http` 或 PostgreSQL 驱动 pgx，即可让 HTTP 请求和数据库连接走代理。也可以接入 SSH 跳板机、转换本地代理协议或转发固定端口。
+
+[中文文档](https://shubolab.github.io/netproxy/zh/) · [English](README.md) · [Context7](https://context7.com/shubolab/netproxy) · [Go API](https://pkg.go.dev/github.com/shubolab/netproxy) · [代码示例](example_test.go) · [pgx 与 pgxpool](https://shubolab.github.io/netproxy/zh/pgx/) · [MIT](LICENSE)
 
 [![Go 测试](https://github.com/shubolab/netproxy/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/shubolab/netproxy/actions/workflows/test.yml)
 [![Go Reference](https://pkg.go.dev/badge/github.com/shubolab/netproxy.svg)](https://pkg.go.dev/github.com/shubolab/netproxy)
 
-**netproxy 是一个 Go TCP 代理库，支持 SOCKS5、HTTP CONNECT、HTTPS 代理和 SSH 跳板机。** 可以把 `DialContext` 直接接到 Go 客户端，也可以在本地做协议转换或端口转发，让无法修改代码的应用走代理。
-
 ```sh
-go get github.com/shubolab/netproxy@v0.1.0
+go get github.com/shubolab/netproxy@v0.1.1
 ```
 
 导入 `"github.com/shubolab/netproxy"`，将拨号函数交给 `http.Transport`。下面的客户端会先连接 SOCKS5，再通过内网 HTTP 代理访问目标。
@@ -27,17 +27,17 @@ client := &http.Client{
 **没有现成的代理也能试。** [双跳示例](examples/chain/main.go)会在本机回环地址上启动两个代理和一个 HTTP 服务，发起请求，然后自动关闭。
 
 ```sh
-go run github.com/shubolab/netproxy/examples/chain@v0.1.0
+go run github.com/shubolab/netproxy/examples/chain@v0.1.1
 # SOCKS5 -> HTTP CONNECT -> 200 OK: hello from the origin
 ```
 
-需要 Go 1.26 或更新版本，建议使用所在版本的最新补丁。主包只用标准库和仓库内的代码。[SSH 适配器](sshproxy)依赖 `golang.org/x/crypto/ssh`。[pgx 测试](integration/pgx/go.mod)有独立的 Go 模块，使用主库无需引入数据库驱动。
+需要 Go 1.26 或更新版本，建议使用所在版本的最新补丁。主包只用标准库和仓库内的代码。[SSH 适配器](https://pkg.go.dev/github.com/shubolab/netproxy/sshproxy)依赖 `golang.org/x/crypto/ssh`。[pgx 测试](integration/pgx/go.mod)有独立的 Go 模块，使用主库无需引入数据库驱动。
 
 ## 我的应用怎么走代理？
 
 - **HTTP 请求** · [Go 代理库选型实测](https://shubolab.github.io/posts/go-proxy-libraries/)和 [curl --preproxy 对照](https://shubolab.github.io/netproxy/zh/curl-preproxy/)。
 - **TCP 连接** · [使用 HTTP CONNECT 隧道](https://shubolab.github.io/netproxy/zh/tcp-over-http/)或[经过 SSH 跳板机](https://shubolab.github.io/netproxy/zh/ssh/)。
-- **数据库** · [运行 pgx 和 pgxpool 单跳、双跳示例](integration/pgx#try-pgx-or-pgxpool-against-your-own-proxy)，或[配置 Redis 和 MySQL](https://shubolab.github.io/netproxy/zh/databases/)。
+- **数据库** · [运行 pgx 和 pgxpool 单跳、双跳示例](https://github.com/shubolab/netproxy/tree/v0.1.1/integration/pgx#try-pgx-or-pgxpool-against-your-own-proxy)，或[配置 Redis 和 MySQL](https://shubolab.github.io/netproxy/zh/databases/)。
 
 ## 该选哪个 API？
 
@@ -70,11 +70,13 @@ if err != nil {
 defer conn.Close()
 ```
 
+[双跳示例](example_test.go)用两个本地代理和一个模拟数据库端点验证了 `conn.RemoteAddr()` 仍为目标主机名和端口。克隆仓库后，在根目录运行 `go test -v -run '^ExampleChain_remoteAddr$' .` 即可复现，无需安装 PostgreSQL。
+
 同一个拨号器可以并发复用，使用期间请保持配置不变。这里的 5 秒包含首次拨号和各跳握手。建连后取消 context 不会关闭连接。握手错误会标明出错的跳数，可以用 `errors.Is` 或 `errors.As` 检查底层原因。
 
-## Go 里的 PostgreSQL 连接怎么走代理？
+## Go 的 pgx 和 pgxpool 怎么走代理连接 PostgreSQL？
 
-在 DSN 中使用 TCP 主机地址。使用 [pgx v5](https://pkg.go.dev/github.com/jackc/pgx/v5/pgxpool) 时，在创建连接池前传入上面的拨号器 `d`。
+在 DSN 中使用数据库的 TCP 主机地址。下面的 [pgxpool](https://pkg.go.dev/github.com/jackc/pgx/v5/pgxpool) 示例把前面的双跳拨号器 `d` 交给连接池。使用 pgx 单连接时，直接设置 `cfg.DialFunc`，按需设置 `cfg.LookupFunc`。
 
 ```go
 func openPool(ctx context.Context, dsn string, d netproxy.Dialer) (*pgxpool.Pool, error) {
@@ -95,7 +97,7 @@ func openPool(ctx context.Context, dsn string, d netproxy.Dialer) (*pgxpool.Pool
 
 **显式取消查询需要再建一条连接。** pgx 的 `CancelRequest` 会重新拨号到原连接的 `RemoteAddr()`。非空代理链会返回最初请求的目标地址，保留原始域名。如果 DNS 或负载均衡会把新连接分到其他实例，需确保取消请求能回到执行查询的那台数据库。[集成测试](integration/pgx/pgx_test.go)分别验证了数据库返回 `57014` 和客户端超时两种行为。
 
-参阅[完整的 pgx 连接池示例](https://shubolab.github.io/netproxy/zh/pgx/)和[双跳代理下的查询取消复现实验](https://shubolab.github.io/posts/pgx-proxy-cancel/)。
+参阅[单连接和连接池的完整示例](https://shubolab.github.io/netproxy/zh/pgx/)和[双跳代理下的查询取消复现实验](https://shubolab.github.io/posts/pgx-proxy-cancel/)。
 
 ## 如何在 HTTP 和 SOCKS5 之间转换？
 
@@ -125,7 +127,7 @@ func serve(ctx context.Context) error {
 
 ## 如何让 TCP 连接走 SSH 跳板机？
 
-运行 `go get github.com/shubolab/netproxy/sshproxy@v0.1.0` 安装 SSH 子包。[SSH 示例](sshproxy/example_test.go)演示了如何加载私钥和通过 OpenSSH `known_hosts` 验证主机密钥。准备好 `*ssh.ClientConfig` 后，就能把跳板机作为其中一跳。
+运行 `go get github.com/shubolab/netproxy/sshproxy@v0.1.1` 安装 SSH 子包。[SSH 示例](sshproxy/example_test.go)演示了如何加载私钥和通过 OpenSSH `known_hosts` 验证主机密钥。准备好 `*ssh.ClientConfig` 后，就能把跳板机作为其中一跳。
 
 ```go
 d := netproxy.Chain(sshproxy.SSH{

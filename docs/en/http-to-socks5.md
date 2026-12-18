@@ -4,7 +4,7 @@ Use `netproxy.HTTPHandler(d)` with a SOCKS5 dialer when an application only supp
 
 ## Run the bridge locally
 
-Save the code as `main.go` in a Go module. Run `go get github.com/shubolab/netproxy@v0.1.0` and `go run .`. The program starts its own SOCKS5 proxy, HTTP bridge and origin on loopback.
+Save the code as `main.go` in a Go module. Run `go get github.com/shubolab/netproxy@v0.1.1` and `go run .`. The program starts its own SOCKS5 proxy, HTTP bridge and origin on loopback.
 
 ```go
 package main
@@ -66,7 +66,7 @@ Expect `204 No Content`. Only the SOCKS5 server knows how to reach `app.invalid:
 
 ## Connect an existing application
 
-Keep the `netproxy.Chain` and `HTTPHandler` lines. Set `SOCKS5.Addr` to your upstream address. Replace the test HTTP server with an [http.Server listening on loopback](https://github.com/shubolab/netproxy/blob/v0.1.0/example_test.go) and configure that local address in the application's HTTP proxy settings.
+Keep the `netproxy.Chain` and `HTTPHandler` lines. Set `SOCKS5.Addr` to your upstream address. Replace the test HTTP server with an [http.Server listening on loopback](https://github.com/shubolab/netproxy/blob/v0.1.1/example_test.go) and configure that local address in the application's HTTP proxy settings.
 
 - For a plain HTTP request, the client sends an absolute URL. The bridge forwards the request and may reuse an idle upstream connection.
 - For an HTTPS destination, the client first sends HTTP/1.1 CONNECT. The bridge opens the SOCKS5 tunnel before acknowledging CONNECT. The client verifies the destination's certificate.

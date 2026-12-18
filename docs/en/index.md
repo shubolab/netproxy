@@ -7,10 +7,10 @@ Use netproxy to connect a Go application to a TCP service through one or more pr
 Use a current patch release of Go 1.26 or newer. This command runs without a checkout, proxy account or database.
 
 ```sh
-go run github.com/shubolab/netproxy/examples/chain@v0.1.0
+go run github.com/shubolab/netproxy/examples/chain@v0.1.1
 ```
 
-The [demo source](https://github.com/shubolab/netproxy/blob/v0.1.0/examples/chain/main.go) opens temporary ports on loopback, routes an HTTP request through SOCKS5 and HTTP CONNECT, then closes the listeners. The expected output is:
+The [demo source](https://github.com/shubolab/netproxy/blob/v0.1.1/examples/chain/main.go) opens temporary ports on loopback, routes an HTTP request through SOCKS5 and HTTP CONNECT, then closes the listeners. The expected output is:
 
 ```text
 SOCKS5 -> HTTP CONNECT -> 200 OK: hello from the origin
@@ -21,7 +21,7 @@ SOCKS5 -> HTTP CONNECT -> 200 OK: hello from the origin
 Run this inside a directory with a `go.mod` file. For a new project, run `go mod init example.org/proxy-demo` first.
 
 ```sh
-go get github.com/shubolab/netproxy@v0.1.0
+go get github.com/shubolab/netproxy@v0.1.1
 ```
 
 Save the following as `main.go`. This time the program expects a real SOCKS5 proxy and a TCP destination, both in `host:port` form.
@@ -78,4 +78,4 @@ A successful dial proves the proxy opened the requested stream. Database authent
 
 Build the dialer once and keep its configuration immutable. Each successful dial gives the caller a separate connection. A setup context can expire after the dial without closing the stream.
 
-The root package depends only on the Go standard library and its own code. The [SSH adapter](ssh.md) uses `golang.org/x/crypto/ssh`. Version 0.1.0 supports TCP streams. It does not implement UDP ASSOCIATE, SOCKS BIND or HTTP/2 CONNECT.
+The root package depends only on the Go standard library and its own code. The [SSH adapter](ssh.md) uses `golang.org/x/crypto/ssh`. Version 0.1.1 supports TCP streams. It does not implement UDP ASSOCIATE, SOCKS BIND or HTTP/2 CONNECT.

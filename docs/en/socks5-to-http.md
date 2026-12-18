@@ -4,7 +4,7 @@ Use `netproxy.ServeSOCKS5` with an HTTP dialer when the application expects SOCK
 
 ## Read a greeting over the tunnel
 
-Save the code as `main.go` in a Go module. Run `go get github.com/shubolab/netproxy@v0.1.0`, then `go run .`. The example uses a loopback HTTP proxy and a destination simulated by `net.Pipe`.
+Save the code as `main.go` in a Go module. Run `go get github.com/shubolab/netproxy@v0.1.1`, then `go run .`. The example uses a loopback HTTP proxy and a destination simulated by `net.Pipe`.
 
 ```go
 package main
@@ -61,7 +61,7 @@ func main() {
 }
 ```
 
-The program prints `ready`. The destination speaks first. Its greeting may arrive in the same read as the HTTP success response, so the client must preserve bytes buffered during CONNECT. The [buffered greeting test](https://github.com/shubolab/netproxy/blob/v0.1.0/netproxy_test.go) checks this behavior with a larger payload.
+The program prints `ready`. The destination speaks first. Its greeting may arrive in the same read as the HTTP success response, so the client must preserve bytes buffered during CONNECT. The [buffered greeting test](https://github.com/shubolab/netproxy/blob/v0.1.1/netproxy_test.go) checks this behavior with a larger payload.
 
 ## Use a real HTTP or HTTPS proxy
 

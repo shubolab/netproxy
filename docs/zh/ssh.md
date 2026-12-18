@@ -4,9 +4,9 @@ SSH 跳板机可以通过 `direct-tcpip` 通道连接它所在网络的 TCP 服�
 
 ## 验证主机密钥并建立隧道
 
-在 Go 模块中执行 `go get github.com/shubolab/netproxy/sshproxy@v0.1.0` 安装适配器。SSH 服务端需要允许将 TCP 连接转发到目标主机和端口。
+在 Go 模块中执行 `go get github.com/shubolab/netproxy/sshproxy@v0.1.1` 安装适配器。SSH 服务端需要允许将 TCP 连接转发到目标主机和端口。
 
-函数接收一个 SSH 签名器和 OpenSSH 的 `known_hosts` 文件路径。签名器用来证明客户端身份，主机密钥回调用来确认服务端是否可信。[完整的密钥加载示例](https://github.com/shubolab/netproxy/blob/v0.1.0/sshproxy/example_test.go)展示了如何创建签名器。
+函数接收一个 SSH 签名器和 OpenSSH 的 `known_hosts` 文件路径。签名器用来证明客户端身份，主机密钥回调用来确认服务端是否可信。[完整的密钥加载示例](https://github.com/shubolab/netproxy/blob/v0.1.1/sshproxy/example_test.go)展示了如何创建签名器。
 
 ```go
 package route
@@ -67,4 +67,4 @@ func ForwardPG(ctx context.Context, ln net.Listener, jump, user, hostsFile strin
 
 建连阶段可以通过 context 中止通道创建。建连成功后，[SSH 通道不支持套接字截止时间](https://github.com/golang/crypto/blob/v0.62.0/ssh/tcpip.go)。如果数据库驱动依赖读写截止时间，可以提供[本地 TCP 端口转发](forward.md)，同时在 TLS 配置中保留原始数据库主机名。SSH 加密覆盖到跳板机这一段。需要一直加密到目标服务时，请同时配置应用层 TLS。
 
-主机密钥校验失败时，先通过可信渠道核对密钥，再决定是否更新 `known_hosts`。如果转发请求被拒绝，还应确认 SSH 服务端是否限制了目标地址。[SSH 测试](https://github.com/shubolab/netproxy/blob/v0.1.0/sshproxy/ssh_test.go)覆盖了这两种情况。
+主机密钥校验失败时，先通过可信渠道核对密钥，再决定是否更新 `known_hosts`。如果转发请求被拒绝，还应确认 SSH 服务端是否限制了目标地址。[SSH 测试](https://github.com/shubolab/netproxy/blob/v0.1.1/sshproxy/ssh_test.go)覆盖了这两种情况。

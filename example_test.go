@@ -41,6 +41,67 @@ func ExampleChain() {
 	// Output: 200 OK hello
 }
 
+// pgx uses RemoteAddr when it dials a second connection to cancel a query.
+// This example uses two loopback proxies and a simulated database endpoint.
+// Each proxy knows only the next address, so no local DNS lookup is needed.
+func ExampleChain_remoteAddr() {
+	const target = "db.invalid:5432"
+	const proxy = "proxy.invalid:8080"
+
+	// The last hop accepts only the database name. A pipe stands in for
+	// the database connection. No PostgreSQL server or driver is needed.
+	database := netproxy.DialFunc(func(_ context.Context, network, addr string) (net.Conn, error) {
+		if network != "tcp" || addr != target {
+			return nil, fmt.Errorf("unexpected database %q", addr)
+		}
+		client, server := net.Pipe()
+		go func() {
+			defer server.Close()
+			io.WriteString(server, "ready")
+		}()
+		return client, nil
+	})
+	httpProxy := httptest.NewServer(netproxy.HTTPHandler(database))
+	defer httpProxy.Close()
+
+	// The first hop maps the HTTP proxy name to its loopback address.
+	next := netproxy.DialFunc(func(ctx context.Context, network, addr string) (net.Conn, error) {
+		if network != "tcp" || addr != proxy {
+			return nil, fmt.Errorf("unexpected proxy %q", addr)
+		}
+		return (&net.Dialer{}).DialContext(ctx, "tcp", httpProxy.Listener.Addr().String())
+	})
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		log.Fatal(err)
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	done := make(chan error, 1)
+	go func() { done <- netproxy.ServeSOCKS5(ctx, ln, next) }()
+	defer func() {
+		cancel()
+		if err := <-done; err != context.Canceled {
+			log.Fatal(err)
+		}
+	}()
+
+	d := netproxy.Chain(
+		netproxy.SOCKS5{Addr: ln.Addr().String()},
+		netproxy.HTTP{Addr: proxy},
+	)
+	conn, err := d.DialContext(ctx, "tcp", target)
+	if err != nil {
+		log.Fatal(err)
+	}
+	defer conn.Close()
+	greeting, err := io.ReadAll(conn)
+	if err != nil {
+		log.Fatal(err)
+	}
+	fmt.Println(conn.RemoteAddr().Network(), conn.RemoteAddr(), string(greeting))
+	// Output: tcp db.invalid:5432 ready
+}
+
 // Supply a configured dialer for the first leg. The context deadline
 // applies across both handshakes.
 func ExampleChainFrom() {

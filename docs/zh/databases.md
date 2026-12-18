@@ -10,7 +10,7 @@ go-redis 用 `redis.Options.Dialer`，go-sql-driver/mysql 用 `mysql.Config.Dial
 在 Go 模块中按需安装依赖。以下两段 Go 代码可分别保存在 `route` 包的两个文件里。
 
 ```sh
-go get github.com/shubolab/netproxy@v0.1.0
+go get github.com/shubolab/netproxy@v0.1.1
 go get github.com/redis/go-redis/v9@v9.24.1
 go get github.com/go-sql-driver/mysql@v1.11.0
 ```

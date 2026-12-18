@@ -1,5 +1,6 @@
-"""Check bilingual Go examples against published modules, outside the checkout."""
+"""Check bilingual Go examples against a published release and the checkout."""
 
+import argparse
 import os
 from pathlib import Path
 import re
@@ -85,7 +86,7 @@ def extract(lang, root):
     return names
 
 
-def check(root):
+def check(root, version):
     def run(*cmd, timeout=180):
         return subprocess.run(
             cmd, cwd=root, env={**os.environ, "GOWORK": "off"},
@@ -102,25 +103,34 @@ def check(root):
     (root / "compare.go").write_text(COMPARE, encoding="utf-8")
     run("go", "run", "compare.go", *sorted(en))
     run(
-        "go", "get", "github.com/shubolab/netproxy/sshproxy@v0.1.0",
+        "go", "get", f"github.com/shubolab/netproxy/sshproxy@{version}",
         "github.com/jackc/pgx/v5/pgxpool@v5.9.2",
         "github.com/redis/go-redis/v9@v9.24.1",
         "github.com/go-sql-driver/mysql@v1.11.0",
     )
-    run("go", "vet", "./...")
     (root / "bin").mkdir()
-    run("go", "build", "-o", "bin/", "./...")
-    print(f"Verified {len(en)} matching Go examples per language ({len(en) * 2} builds).")
-
-    for lang in ("en", "zh"):
-        for name, expected in LOOPBACK.items():
-            program = root / "bin" / f"{lang}-{name}"
-            actual = run(str(program), timeout=15).strip()
-            if actual != expected:
-                raise SystemExit(f"{program.name}: expected {expected!r}, got {actual!r}")
-            print(f"{program.name}: {actual}")
+    # The release tag may not exist yet when CI runs on its candidate commit.
+    # Verify a published version first, then test this checkout via replace.
+    for source in (version, "checkout"):
+        if source == "checkout":
+            run("go", "mod", "edit", f"-replace=github.com/shubolab/netproxy={Path.cwd()}")
+            run("go", "mod", "tidy")
+        run("go", "vet", "./...")
+        run("go", "build", "-o", "bin/", "./...")
+        print(f"{source}: verified {len(en)} matching Go examples per language ({len(en) * 2} builds).")
+        for lang in ("en", "zh"):
+            for name, expected in LOOPBACK.items():
+                program = root / "bin" / f"{lang}-{name}"
+                actual = run(str(program), timeout=15).strip()
+                if actual != expected:
+                    raise SystemExit(f"{program.name}: expected {expected!r}, got {actual!r}")
+                print(f"{program.name}: {actual}")
 
 
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--version", default="v0.1.0",
+                        help="published netproxy version to test (default: first release, %(default)s)")
+    args = parser.parse_args()
     with tempfile.TemporaryDirectory(prefix="netproxy-guides-") as temp:
-        check(Path(temp))
+        check(Path(temp), args.version)

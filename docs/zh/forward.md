@@ -4,7 +4,7 @@
 
 ## 在本机运行示例
 
-在 Go 模块中把下面的代码保存为 `main.go`，依次执行 `go get github.com/shubolab/netproxy@v0.1.0` 和 `go run .`。系统会分配两个空闲端口。示例用一条 HTTP 请求验证最终应答的服务。
+在 Go 模块中把下面的代码保存为 `main.go`，依次执行 `go get github.com/shubolab/netproxy@v0.1.1` 和 `go run .`。系统会分配两个空闲端口。示例用一条 HTTP 请求验证最终应答的服务。
 
 ```go
 package main
@@ -73,4 +73,4 @@ func main() {
 
 示例中拨号器的超时只影响单次出站连接。如果使用[多级代理链](chain.md)，可通过 `netproxy.DialFunc` 在每次调用 `DialContext` 时创建独立的超时上下文。若给 `Forward` 的上下文设置超时，到期时整个监听器和活动连接都会关闭。
 
-单次拨号失败只会关闭对应的客户端连接。主动取消父上下文时，`Forward` 会关闭监听器、等待各连接处理完毕，然后返回 `context.Canceled`。可参考[活动连接关闭测试](https://github.com/shubolab/netproxy/blob/v0.1.0/server_test.go)和 [SSH 转发指南](ssh.md)。
+单次拨号失败只会关闭对应的客户端连接。主动取消父上下文时，`Forward` 会关闭监听器、等待各连接处理完毕，然后返回 `context.Canceled`。可参考[活动连接关闭测试](https://github.com/shubolab/netproxy/blob/v0.1.1/server_test.go)和 [SSH 转发指南](ssh.md)。

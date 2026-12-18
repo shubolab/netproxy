@@ -4,17 +4,17 @@
 
 ## 先在本机跑通双跳示例
 
-使用 Go 1.26 或更新版本运行[双跳示例](https://github.com/shubolab/netproxy/blob/v0.1.0/examples/chain/main.go)。它会在回环地址上分配临时端口，启动 SOCKS5、HTTP CONNECT 和目标服务，无需已有的代理账号。
+使用 Go 1.26 或更新版本运行[双跳示例](https://github.com/shubolab/netproxy/blob/v0.1.1/examples/chain/main.go)。它会在回环地址上分配临时端口，启动 SOCKS5、HTTP CONNECT 和目标服务，无需已有的代理账号。
 
 ```sh
-go run github.com/shubolab/netproxy/examples/chain@v0.1.0
+go run github.com/shubolab/netproxy/examples/chain@v0.1.1
 ```
 
 运行成功会输出 `SOCKS5 -> HTTP CONNECT -> 200 OK: hello from the origin`。示例为每个代理限定了唯一允许连接的下一跳地址。
 
 ## 建立 TCP 连接
 
-在项目的 Go 模块中执行 `go get github.com/shubolab/netproxy@v0.1.0`。下面的函数给首次拨号留出 2 秒，整个建连过程最多 5 秒。如果调用方设置了更早的截止时间，则以该时间为准。
+在项目的 Go 模块中执行 `go get github.com/shubolab/netproxy@v0.1.1`。下面的函数给首次拨号留出 2 秒，整个建连过程最多 5 秒。如果调用方设置了更早的截止时间，则以该时间为准。
 
 ```go
 package route
@@ -57,4 +57,4 @@ func OpenTunnel(ctx context.Context, socksAddr, proxyAddr, target string) (net.C
 
 非空代理链返回的 `RemoteAddr()` 保留原始目标地址，这会影响 [pgx 发起的第二条连接](pgx.md)。若握手失败，错误中的 `hop 2` 表示第二跳未完成握手，可检查该代理的[认证配置](authentication.md)和目标端口权限。
 
-直连 TCP 可以直接用 `net.Dialer`。只有一个代理且只发送 HTTP 请求时，优先考虑[标准库 HTTP 客户端](http-client.md)。v0.1.0 的非空代理链只接受 `"tcp"`。
+直连 TCP 可以直接用 `net.Dialer`。只有一个代理且只发送 HTTP 请求时，优先考虑[标准库 HTTP 客户端](http-client.md)。v0.1.1 的非空代理链只接受 `"tcp"`。

@@ -1,14 +1,14 @@
 # netproxy
 
-[Documentation](https://shubolab.github.io/netproxy/) · [简体中文](README.zh-CN.md) · [Context7](https://context7.com/shubolab/netproxy) · [Go API](https://pkg.go.dev/github.com/shubolab/netproxy) · [Examples](example_test.go) · [PostgreSQL test](integration/pgx) · [MIT](LICENSE)
+**netproxy builds TCP proxy chains in Go for pgx and net/http using SOCKS5, HTTP CONNECT and HTTPS proxies.** Pass the same `DialContext` function to a PostgreSQL pool or an HTTP client. You can also route through an SSH jump host, bridge local proxies or forward a fixed port.
+
+[Documentation](https://shubolab.github.io/netproxy/) · [简体中文](README.zh-CN.md) · [Context7](https://context7.com/shubolab/netproxy) · [Go API](https://pkg.go.dev/github.com/shubolab/netproxy) · [Examples](example_test.go) · [pgx and pgxpool](https://shubolab.github.io/netproxy/en/pgx/) · [MIT](LICENSE)
 
 [![Go tests](https://github.com/shubolab/netproxy/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/shubolab/netproxy/actions/workflows/test.yml)
 [![Go Reference](https://pkg.go.dev/badge/github.com/shubolab/netproxy.svg)](https://pkg.go.dev/github.com/shubolab/netproxy)
 
-**netproxy is a Go library for routing TCP connections through SOCKS5, HTTP CONNECT, HTTPS proxies and SSH jump hosts.** Give a Go client a `DialContext` function, expose a local proxy, or forward a single port for an application you cannot modify.
-
 ```sh
-go get github.com/shubolab/netproxy@v0.1.0
+go get github.com/shubolab/netproxy@v0.1.1
 ```
 
 Import `"github.com/shubolab/netproxy"`. To send a Go HTTP request through SOCKS5 and then an HTTP proxy, use the chain as the transport dialer.
@@ -27,17 +27,17 @@ client := &http.Client{
 **Try it without setting up proxies.** The [runnable demo](examples/chain/main.go) starts two proxies and an HTTP server on loopback, makes a request and shuts everything down.
 
 ```sh
-go run github.com/shubolab/netproxy/examples/chain@v0.1.0
+go run github.com/shubolab/netproxy/examples/chain@v0.1.1
 # SOCKS5 -> HTTP CONNECT -> 200 OK: hello from the origin
 ```
 
-Requires Go 1.26 or newer. Use the latest patch of your Go release. The root package uses only the standard library and netproxy's own code. The [SSH adapter](sshproxy) uses `golang.org/x/crypto/ssh`. The [pgx tests](integration/pgx/go.mod) live in a separate module.
+Requires Go 1.26 or newer. Use the latest patch of your Go release. The root package uses only the standard library and netproxy's own code. The [SSH adapter](https://pkg.go.dev/github.com/shubolab/netproxy/sshproxy) uses `golang.org/x/crypto/ssh`. The [pgx tests](integration/pgx/go.mod) live in a separate module.
 
 ## Which proxy setup fits my application?
 
 - **Go HTTP requests** · [Choose a proxy library](https://shubolab.github.io/posts/go-proxy-libraries/en/) or [translate curl --preproxy](https://shubolab.github.io/netproxy/en/curl-preproxy/).
 - **TCP streams** · [Open a CONNECT tunnel](https://shubolab.github.io/netproxy/en/tcp-over-http/) or [dial through an SSH jump host](https://shubolab.github.io/netproxy/en/ssh/).
-- **Database connections** · [Run pgx or pgxpool with one or two proxies](integration/pgx#try-pgx-or-pgxpool-against-your-own-proxy) or [configure Redis and MySQL](https://shubolab.github.io/netproxy/en/databases/).
+- **Database connections** · [Run pgx or pgxpool with one or two proxies](https://github.com/shubolab/netproxy/tree/v0.1.1/integration/pgx#try-pgx-or-pgxpool-against-your-own-proxy) or [configure Redis and MySQL](https://shubolab.github.io/netproxy/en/databases/).
 
 ## Which API do I need?
 
@@ -71,11 +71,13 @@ if err != nil {
 defer conn.Close()
 ```
 
+The [two-hop example](example_test.go) checks that `conn.RemoteAddr()` still reports the target hostname and port. Run `go test -v -run '^ExampleChain_remoteAddr$' .` in the repository root. It uses two loopback proxies and a simulated database endpoint, so you can run it without PostgreSQL.
+
 Reuse a dialer across goroutines and keep its configuration immutable. The context covers dialing and all handshakes. Canceling it after a successful dial leaves the stream open. A handshake error identifies the failing hop and wraps the cause for `errors.Is` or `errors.As`.
 
 ## How do I connect PostgreSQL through a proxy with pgx?
 
-Use a TCP host in the DSN. With [pgx v5](https://pkg.go.dev/github.com/jackc/pgx/v5/pgxpool), configure the pool before opening connections. This function takes the dialer `d` from above.
+Keep the database TCP hostname in the DSN. This [pgxpool](https://pkg.go.dev/github.com/jackc/pgx/v5/pgxpool) example uses the two-hop dialer `d` from above. For a single pgx connection, set `cfg.DialFunc` and the optional `cfg.LookupFunc` directly.
 
 ```go
 func openPool(ctx context.Context, dsn string, d netproxy.Dialer) (*pgxpool.Pool, error) {
@@ -96,7 +98,7 @@ Call `pool.Ping(ctx)` to check connectivity and `pool.Close()` when finished. Ke
 
 **Query cancellation needs a second connection.** pgx's explicit `CancelRequest` dials the original connection's `RemoteAddr()`. A non-empty chain reports the requested target, including its hostname. If DNS or a load balancer can choose a different backend on each dial, arrange for cancellation to reach the same database instance. The [integration test](integration/pgx/pgx_test.go) checks PostgreSQL's `57014` response separately from a client timeout.
 
-See the [complete pgx pool example](https://shubolab.github.io/netproxy/en/pgx/) and [how to verify a cancellation through two proxies](https://shubolab.github.io/posts/pgx-proxy-cancel/en/).
+See the [complete pgx and pgxpool examples](https://shubolab.github.io/netproxy/en/pgx/) and [how to verify a cancellation through two proxies](https://shubolab.github.io/posts/pgx-proxy-cancel/en/).
 
 ## How do I bridge HTTP and SOCKS5?
 
@@ -126,7 +128,7 @@ For the reverse direction, use [`HTTPHandler` with a SOCKS5 upstream](example_te
 
 ## How do I use an SSH jump host?
 
-Install `go get github.com/shubolab/netproxy/sshproxy@v0.1.0` for SSH support. The [SSH example](sshproxy/example_test.go) loads a client key and checks the server against OpenSSH `known_hosts`. Given a configured `*ssh.ClientConfig`, use the adapter as a hop.
+Install `go get github.com/shubolab/netproxy/sshproxy@v0.1.1` for SSH support. The [SSH example](sshproxy/example_test.go) loads a client key and checks the server against OpenSSH `known_hosts`. Given a configured `*ssh.ClientConfig`, use the adapter as a hop.
 
 ```go
 d := netproxy.Chain(sshproxy.SSH{

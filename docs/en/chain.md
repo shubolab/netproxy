@@ -4,17 +4,17 @@ Use `netproxy.Chain` to dial a TCP destination through several proxies. List the
 
 ## Try a complete route on loopback
 
-With Go 1.26 or later, run the [two-hop demo](https://github.com/shubolab/netproxy/blob/v0.1.0/examples/chain/main.go). It starts a SOCKS5 listener, an HTTP CONNECT proxy and a destination server on temporary local ports. You do not need a proxy account.
+With Go 1.26 or later, run the [two-hop demo](https://github.com/shubolab/netproxy/blob/v0.1.1/examples/chain/main.go). It starts a SOCKS5 listener, an HTTP CONNECT proxy and a destination server on temporary local ports. You do not need a proxy account.
 
 ```sh
-go run github.com/shubolab/netproxy/examples/chain@v0.1.0
+go run github.com/shubolab/netproxy/examples/chain@v0.1.1
 ```
 
 A successful run prints `SOCKS5 -> HTTP CONNECT -> 200 OK: hello from the origin`. The demo restricts each proxy to the next address on the route.
 
 ## Open a TCP stream
 
-In your module, run `go get github.com/shubolab/netproxy@v0.1.0`. This helper gives the first connection two seconds and the entire setup five seconds, subject to an earlier caller deadline.
+In your module, run `go get github.com/shubolab/netproxy@v0.1.1`. This helper gives the first connection two seconds and the entire setup five seconds, subject to an earlier caller deadline.
 
 ```go
 package route
@@ -57,4 +57,4 @@ The caller owns the returned connection. Close it when finished. The deferred ca
 
 A non-empty chain reports the requested destination in `RemoteAddr()`. This matters when [pgx opens a second connection](pgx.md). A dial error such as `hop 2` points to the proxy that failed to complete its handshake. Check [credentials](authentication.md) and target permissions at that hop.
 
-For direct TCP use `net.Dialer`. For HTTP requests through one proxy, start with [the standard HTTP transport](http-client.md). In v0.1.0 a non-empty chain accepts `"tcp"` only.
+For direct TCP use `net.Dialer`. For HTTP requests through one proxy, start with [the standard HTTP transport](http-client.md). In v0.1.1 a non-empty chain accepts `"tcp"` only.

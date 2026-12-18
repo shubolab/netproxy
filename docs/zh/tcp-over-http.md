@@ -10,7 +10,7 @@
 
 ## 没有代理账号，怎么在本地验证？
 
-在空目录依次执行 `go mod init example.org/tunnel` 和 `go get github.com/shubolab/netproxy@v0.1.0`。把下方代码保存为 `main.go`，执行 `go run .`。只有代理知道 `greeting.invalid` 对应的真实地址，目标服务在连接建立后立即发送一行问候语。
+在空目录依次执行 `go mod init example.org/tunnel` 和 `go get github.com/shubolab/netproxy@v0.1.1`。把下方代码保存为 `main.go`，执行 `go run .`。只有代理知道 `greeting.invalid` 对应的真实地址，目标服务在连接建立后立即发送一行问候语。
 
 ```go
 package main

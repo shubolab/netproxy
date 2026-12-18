@@ -10,7 +10,7 @@
 
 ## 创建可复用的 HTTP 客户端
 
-在 Go 模块中执行 `go get github.com/shubolab/netproxy@v0.1.0`。这个客户端会先连 SOCKS5 服务，再通过 HTTP 代理向目标站点建立 CONNECT 隧道。
+在 Go 模块中执行 `go get github.com/shubolab/netproxy@v0.1.1`。这个客户端会先连 SOCKS5 服务，再通过 HTTP 代理向目标站点建立 CONNECT 隧道。
 
 ```go
 package route

@@ -4,9 +4,9 @@ An SSH jump host can open a TCP connection to a service on its network using a `
 
 ## Verify the host and open a tunnel
 
-Install the adapter in your Go module with `go get github.com/shubolab/netproxy/sshproxy@v0.1.0`. The SSH server must allow TCP forwarding to the destination.
+Install the adapter in your Go module with `go get github.com/shubolab/netproxy/sshproxy@v0.1.1`. The SSH server must allow TCP forwarding to the destination.
 
-This helper takes an SSH signer and a path to an OpenSSH `known_hosts` file. The signer proves the client's identity. The host key callback checks the server against an entry you trust. The [full key-loading example](https://github.com/shubolab/netproxy/blob/v0.1.0/sshproxy/example_test.go) shows how to obtain the signer.
+This helper takes an SSH signer and a path to an OpenSSH `known_hosts` file. The signer proves the client's identity. The host key callback checks the server against an entry you trust. The [full key-loading example](https://github.com/shubolab/netproxy/blob/v0.1.1/sshproxy/example_test.go) shows how to obtain the signer.
 
 ```go
 package route
@@ -67,4 +67,4 @@ For example, pass `jump.example.org:22` as `jump` and `db.internal:5432` as `tar
 
 A setup context can interrupt channel creation. After setup, [SSH channels lack socket deadlines](https://github.com/golang/crypto/blob/v0.62.0/ssh/tcpip.go). When a database driver relies on read or write deadlines, give it a [loopback TCP forward](forward.md) and preserve the database hostname in its TLS configuration. SSH encrypts the path to the jump host. Configure application TLS to protect traffic all the way to the destination.
 
-If verification fails, confirm the host key through a trusted channel before changing `known_hosts`. A rejected forwarding request can also mean that the SSH server restricts the destination. The [SSH tests](https://github.com/shubolab/netproxy/blob/v0.1.0/sshproxy/ssh_test.go) exercise both failure modes.
+If verification fails, confirm the host key through a trusted channel before changing `known_hosts`. A rejected forwarding request can also mean that the SSH server restricts the destination. The [SSH tests](https://github.com/shubolab/netproxy/blob/v0.1.1/sshproxy/ssh_test.go) exercise both failure modes.

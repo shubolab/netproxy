@@ -4,7 +4,7 @@
 
 ## 在本机运行示例
 
-在 Go 模块中把代码保存为 `main.go`，执行 `go get github.com/shubolab/netproxy@v0.1.0` 和 `go run .`。程序在本机回环地址上启动 SOCKS5 代理、HTTP 入口和目标服务。
+在 Go 模块中把代码保存为 `main.go`，执行 `go get github.com/shubolab/netproxy@v0.1.1` 和 `go run .`。程序在本机回环地址上启动 SOCKS5 代理、HTTP 入口和目标服务。
 
 ```go
 package main
@@ -66,7 +66,7 @@ func main() {
 
 ## 接入已有应用
 
-保留创建 `netproxy.Chain` 和 `HTTPHandler` 的代码，把 `SOCKS5.Addr` 改成现有上游地址。用[监听本机回环地址的 http.Server](https://github.com/shubolab/netproxy/blob/v0.1.0/example_test.go) 替换测试服务器，最后在应用的 HTTP 代理设置中填写本地地址。
+保留创建 `netproxy.Chain` 和 `HTTPHandler` 的代码，把 `SOCKS5.Addr` 改成现有上游地址。用[监听本机回环地址的 http.Server](https://github.com/shubolab/netproxy/blob/v0.1.1/example_test.go) 替换测试服务器，最后在应用的 HTTP 代理设置中填写本地地址。
 
 - 访问普通 HTTP 服务时，客户端会发送完整 URL。入口转发该请求，并可能复用空闲的上游连接。
 - 访问 HTTPS 服务时，客户端先发送 HTTP/1.1 CONNECT。入口建好 SOCKS5 隧道后才确认 CONNECT 成功，由客户端校验目标服务的证书。

@@ -16,7 +16,7 @@ pgx 通过 TCP 传输 PostgreSQL 协议。[默认拨号器](https://github.com/j
 
 ## 实际跑一次查询
 
-[pgxproxy 示例](https://github.com/shubolab/netproxy/tree/main/integration/pgx/cmd/pgxproxy)使用独立的 Go 模块。在 main 分支的仓库根目录执行下面的命令，替换代理地址和数据库 TCP 连接串。提前准备好数据库凭据（例如通过 `.pgpass`）和 pgx 信任的 CA 证书。使用 `sslmode=verify-full` 时，连接串里要保留数据库证书对应的主机名。
+[pgxproxy 示例](https://github.com/shubolab/netproxy/tree/v0.1.1/integration/pgx/cmd/pgxproxy)使用独立的 Go 模块。在检出 v0.1.1 的仓库根目录执行下面的命令，替换代理地址和数据库 TCP 连接串。提前准备好数据库凭据（例如通过 `.pgpass`）和 pgx 信任的 CA 证书。使用 `sslmode=verify-full` 时，连接串里要保留数据库证书对应的主机名。
 
 ```sh
 cd integration/pgx
@@ -28,14 +28,14 @@ go run ./cmd/pgxproxy -http proxy.internal:8080 -proxy-dns -single
 go run ./cmd/pgxproxy -socks5 127.0.0.1:1080 -http proxy.internal:8080 -proxy-dns
 ```
 
-示例执行 `SELECT 6 * 7`，整体超时为 10 秒。默认使用连接池，添加 `-single` 可改用单连接。去掉 `-proxy-dns` 后在本机解析数据库域名。命令要求至少指定一台代理。如果没有现成的代理，可以用[临时 PostgreSQL 实例运行本地回环测试](https://github.com/shubolab/netproxy/tree/main/integration/pgx)。
+示例执行 `SELECT 6 * 7`，整体超时为 10 秒。默认使用连接池，添加 `-single` 可改用单连接。去掉 `-proxy-dns` 后在本机解析数据库域名。命令要求至少指定一台代理。如果没有现成的代理，可以用[临时 PostgreSQL 实例运行本地回环测试](https://github.com/shubolab/netproxy/tree/v0.1.1/integration/pgx)。
 
 ## 如何接入 pgxpool 或 pgx.ConnectConfig？
 
 在自己的 Go 模块中安装依赖。
 
 ```sh
-go get github.com/shubolab/netproxy@v0.1.0
+go get github.com/shubolab/netproxy@v0.1.1
 go get github.com/jackc/pgx/v5/pgxpool@v5.9.2
 ```
 
@@ -104,10 +104,12 @@ func OpenConn(ctx context.Context, dsn string, d netproxy.Dialer) (*pgx.Conn, er
 
 非空代理链保留原始目标地址，例如 `db.internal:5432`。如果 DNS 或负载均衡可能为每条连接选择不同的后端，需要确保取消请求能到达执行原查询的 PostgreSQL 实例。
 
-[集成测试](https://github.com/shubolab/netproxy/blob/v0.1.0/integration/pgx/pgx_test.go#L30-L150)分别检查了三件事。
+[集成测试](https://github.com/shubolab/netproxy/blob/v0.1.1/integration/pgx/pgx_test.go#L30-L150)分别检查了三件事。
 
 1. 观察连接通过 `pg_stat_activity` 确认查询正在休眠。显式发送取消请求后，原查询返回 SQLSTATE `57014`。
 2. 另一条查询触发客户端超时。
 3. 连接池仍能执行 `SELECT 6 * 7` 并返回 `42`。
 
 [排查记录](https://shubolab.github.io/posts/pgx-proxy-cancel/)介绍了最初的故障，以及为什么要把这些结果分开验证。
+
+[四种拨号器的对照实验](https://shubolab.github.io/posts/pgx-proxy-remoteaddr/)记录了最后一跳收到的取消目标，并演示如何给已有的连接适配 `RemoteAddr()`。

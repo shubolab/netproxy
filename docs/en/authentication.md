@@ -4,7 +4,7 @@ Set `Server.Authenticate` to check clients connecting to your listener. Set `HTT
 
 ## Try Basic authentication over TLS
 
-Save the example as `main.go` in a Go module. Run `go get github.com/shubolab/netproxy@v0.1.0` and `go run .`. The proxy accepts only one loopback destination. Each run generates a fresh password and trusts the test server's certificate in a dedicated pool.
+Save the example as `main.go` in a Go module. Run `go get github.com/shubolab/netproxy@v0.1.1` and `go run .`. The proxy accepts only one loopback destination. Each run generates a fresh password and trusts the test server's certificate in a dedicated pool.
 
 ```go
 package main
@@ -69,7 +69,7 @@ The program prints `authenticated tunnel open`. Change the client field to `User
 
 ## Choose the credential boundary
 
-- **HTTP.** The client sends Basic credentials in `Proxy-Authorization` on the first CONNECT. The origin's `Authorization` header is separate. The [forward proxy tests](https://github.com/shubolab/netproxy/blob/v0.1.0/server_test.go) check that proxy credentials stay out of origin requests.
+- **HTTP.** The client sends Basic credentials in `Proxy-Authorization` on the first CONNECT. The origin's `Authorization` header is separate. The [forward proxy tests](https://github.com/shubolab/netproxy/blob/v0.1.1/server_test.go) check that proxy credentials stay out of origin requests.
 - **SOCKS5.** Call `s.ServeSOCKS5(ctx, ln)` to reuse the verifier. Set `User: url.UserPassword(user, password)` on the client hop. Each field must contain 1 to 255 bytes. The client requires password authentication when `User` is set.
 - **Both.** The callback must be safe for concurrent calls. A nil callback permits unauthenticated clients. Check allowed destinations in the dialer independently of the password.
 
