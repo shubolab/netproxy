@@ -1,6 +1,8 @@
 # How do I connect pgx to PostgreSQL through a proxy in Go?
 
-For pgx v5, set `DialFunc` to a SOCKS5 or HTTP CONNECT dialer's `DialContext`. On a pgxpool config the field is `cfg.ConnConfig.DialFunc`. With a single pgx connection it is `cfg.DialFunc`. Set `LookupFunc` too if the proxy must resolve the database hostname.
+To connect pgx v5 to PostgreSQL through SOCKS5 or HTTP CONNECT, set `DialFunc` to the proxy dialer's `DialContext`.
+
+Use `cfg.ConnConfig.DialFunc` for pgxpool and `cfg.DialFunc` for a single pgx connection. Set `LookupFunc` too if the proxy must resolve the database hostname.
 
 ## Why does pgx ignore HTTP_PROXY and HTTPS_PROXY?
 
