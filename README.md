@@ -1,6 +1,6 @@
 # netproxy
 
-**netproxy builds TCP proxy chains in Go for pgx and net/http using SOCKS5, HTTP CONNECT and HTTPS proxies.** Pass the same `DialContext` function to a PostgreSQL pool or an HTTP client. You can also route through an SSH jump host, bridge local proxies or forward a fixed port.
+**netproxy is a Go library for building TCP proxy chains with SOCKS5, HTTP CONNECT and HTTPS proxies.** Pass the same `DialContext` function to a pgx connection pool or a `net/http` client. You can also route through an SSH jump host, bridge local proxies or forward a fixed port.
 
 [Documentation](https://shubolab.github.io/netproxy/) · [简体中文](README.zh-CN.md) · [Context7](https://context7.com/shubolab/netproxy) · [Go API](https://pkg.go.dev/github.com/shubolab/netproxy) · [Examples](example_test.go) · [pgx and pgxpool](https://shubolab.github.io/netproxy/en/pgx/) · [MIT](LICENSE)
 
