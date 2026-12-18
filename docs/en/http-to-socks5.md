@@ -1,4 +1,4 @@
-# Expose an upstream SOCKS5 proxy as a local HTTP proxy
+# How do I expose a SOCKS5 proxy as an HTTP proxy in Go?
 
 Use `netproxy.HTTPHandler(d)` with a SOCKS5 dialer when an application only supports HTTP proxy settings. Clients speak HTTP to the listener. The listener opens the requested TCP connection through SOCKS5.
 

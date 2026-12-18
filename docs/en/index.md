@@ -67,9 +67,10 @@ A successful dial proves the proxy opened the requested stream. Database authent
 
 | What controls the connection? | Use |
 | --- | --- |
-| Your application opens a TCP socket | [Build a proxy chain](chain.md) |
+| Your application opens a TCP socket | [Use HTTP CONNECT](tcp-over-http.md) or [chain proxies](chain.md) |
+| A curl command uses two proxies | [Translate --preproxy to Go](curl-preproxy.md) |
 | An HTTP client makes requests | [Configure net/http](http-client.md) |
-| A database pool opens connections | [Configure pgx](pgx.md) |
+| A database pool opens connections | [PostgreSQL with pgx](pgx.md), [Redis or MySQL](databases.md), [SSH jump host](ssh.md) |
 | A desktop tool accepts only host and port | [Forward a local port](forward.md) |
 | A client requires a different proxy protocol | [HTTP to SOCKS5](http-to-socks5.md) or [SOCKS5 to HTTP](socks5-to-http.md) |
 

@@ -67,9 +67,10 @@ go run . 127.0.0.1:1080 db.internal:5432
 
 | 谁负责建连 | 接入方式 |
 | --- | --- |
-| 应用自己打开 TCP 连接 | [组装多级代理链](chain.md) |
+| 应用自己打开 TCP 连接 | [HTTP CONNECT 隧道](tcp-over-http.md)或[多级代理链](chain.md) |
+| 已经有 curl 双跳代理命令 | [将 --preproxy 换成 Go](curl-preproxy.md) |
 | HTTP 客户端发起请求 | [配置 net/http](http-client.md) |
-| 数据库连接池建立连接 | [配置 pgx](pgx.md) |
+| 数据库连接池建立连接 | [PostgreSQL 与 pgx](pgx.md)、[Redis 与 MySQL](databases.md)、[SSH 跳板机](ssh.md) |
 | 桌面工具只能填写主机名和端口 | [转发本地端口](forward.md) |
 | 客户端和上游代理协议不同 | [HTTP 转 SOCKS5](http-to-socks5.md) 或 [SOCKS5 转 HTTP](socks5-to-http.md) |
 

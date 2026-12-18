@@ -52,7 +52,7 @@ python tools/site/build.py _site/netproxy
 python -m http.server 8000 --bind 127.0.0.1 --directory _site
 ```
 
-Open [the local preview](http://127.0.0.1:8000/netproxy/). The example check compares Go tokens across translations, vets and builds both against published modules in a temporary directory, then runs the four self-contained loopback programs. The [documentation workflow](.github/workflows/docs.yml) checks links and examples on pull requests and publishes from main.
+Open [the local preview](http://127.0.0.1:8000/netproxy/). The example check compares Go tokens across translations, vets and builds both against published modules in a temporary directory, then runs the five self-contained loopback programs in both languages. With curl installed, `go test -v -count=1 ./examples/chain` compares its `--preproxy` route with the Go dialer. The [documentation workflow](.github/workflows/docs.yml) checks links and examples on pull requests and publishes from main.
 
 ## Sending a change
 

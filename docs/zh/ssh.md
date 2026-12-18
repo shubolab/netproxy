@@ -1,4 +1,4 @@
-# 通过 SSH 跳板机建立 TCP 连接
+# Go 如何通过 SSH 跳板机连接数据库？
 
 SSH 跳板机可以通过 `direct-tcpip` 通道连接它所在网络的 TCP 服务。使用 `sshproxy.SSH` 时，每条隧道独占一条 SSH 连接。应用也可以复用自己已经管理的 SSH 客户端。
 
@@ -40,9 +40,23 @@ func DialViaSSH(ctx context.Context, jump, user, hostsFile, target string,
 	defer cancel()
 	return d.DialContext(ctx, "tcp", target)
 }
+
+func ForwardPG(ctx context.Context, ln net.Listener, jump, user, hostsFile string,
+	key ssh.Signer) error {
+	dialer := netproxy.DialFunc(func(ctx context.Context, network, target string) (net.Conn, error) {
+		return DialViaSSH(ctx, jump, user, hostsFile, target, key)
+	})
+	return netproxy.Forward(ctx, ln, "db.internal:5432", dialer)
+}
 ```
 
 例如，`jump` 可以填 `jump.example.org:22`，`target` 可以填 `db.internal:5432`。`hostsFile` 需要传入 `known_hosts` 的实际路径。数据库域名由跳板机解析。拨号成功后，调用方负责关闭返回的连接。10 秒的建连时限从读取主机密钥文件之后开始，包括 SSH 握手和申请转发通道的时间。
+
+## pgx 如何保留 TCP 截止时间并校验数据库证书？
+
+1. 用 `net.Listen("tcp", "127.0.0.1:15432")` 监听回环地址并检查绑定错误。在独立的 goroutine 中运行 `ForwardPG`，使用可取消的长生命周期 context，并接收返回的错误。每个本地连接会建立一条新的 SSH 连接，再由跳板机访问 `db.internal:5432`。
+2. [pgxpool](pgx.md) 使用连接串 `postgres://app@db.internal:15432/app?sslmode=verify-full`。保留默认 TCP 拨号器，只在这个专用连接池的 `cfg.ConnConfig.LookupFunc` 中为 `db.internal` 返回 `[]string{"127.0.0.1"}, nil`。这样实际连接的是本地端口，TLS 仍然校验数据库主机名。请准备数据库的受信任 CA。
+3. 创建连接池，给 `Ping` 设置超时。此时驱动拿到能设置截止时间的本地 TCP 套接字。退出时先关闭连接池，再取消端口转发。确保只有可信的本机用户能访问监听端口。
 
 ## 确定由谁管理 SSH 连接
 

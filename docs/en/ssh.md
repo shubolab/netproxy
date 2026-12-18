@@ -1,4 +1,4 @@
-# Open a TCP connection through an SSH jump host
+# How do I connect to a database through an SSH jump host in Go?
 
 An SSH jump host can open a TCP connection to a service on its network using a `direct-tcpip` channel. Use the `sshproxy.SSH` hop to give each tunnel its own SSH transport or reuse a client that your application already manages.
 
@@ -40,9 +40,23 @@ func DialViaSSH(ctx context.Context, jump, user, hostsFile, target string,
 	defer cancel()
 	return d.DialContext(ctx, "tcp", target)
 }
+
+func ForwardPG(ctx context.Context, ln net.Listener, jump, user, hostsFile string,
+	key ssh.Signer) error {
+	dialer := netproxy.DialFunc(func(ctx context.Context, network, target string) (net.Conn, error) {
+		return DialViaSSH(ctx, jump, user, hostsFile, target, key)
+	})
+	return netproxy.Forward(ctx, ln, "db.internal:5432", dialer)
+}
 ```
 
 For example, pass `jump.example.org:22` as `jump` and `db.internal:5432` as `target`. Supply the real path to `known_hosts`. The jump host resolves the database name. A successful dial returns a connection that the caller must close. The ten-second setup budget starts after loading the host key file and includes the SSH handshake and channel request.
+
+## How can pgx keep TCP deadlines and verify the database certificate?
+
+1. Bind a loopback listener with `net.Listen("tcp", "127.0.0.1:15432")` and handle any bind error. Run `ForwardPG` in its own goroutine with a long-lived, cancelable context. Collect the returned error. Each accepted socket opens a fresh SSH connection to the jump host, which dials `db.internal:5432`.
+2. For [pgxpool](pgx.md), parse `postgres://app@db.internal:15432/app?sslmode=verify-full`. Keep the default TCP dialer. On this dedicated pool set `cfg.ConnConfig.LookupFunc` to return `[]string{"127.0.0.1"}, nil` for `db.internal`. This sends the socket to the local port while preserving the database name for TLS. Use a trusted database CA.
+3. Create the pool and call `Ping` with a timeout. The driver now sees a local TCP socket with deadline support. Close the pool before canceling the forwarder. Only trusted local users should have access to the listening port.
 
 ## Decide who owns the SSH connection
 

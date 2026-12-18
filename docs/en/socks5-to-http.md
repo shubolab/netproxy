@@ -1,4 +1,4 @@
-# Route local SOCKS5 clients through HTTP CONNECT
+# How do I connect a SOCKS5 client to an HTTP CONNECT proxy?
 
 Use `netproxy.ServeSOCKS5` with an HTTP dialer when the application expects SOCKS5 and your upstream accepts HTTP CONNECT. After both handshakes, the application exchanges ordinary TCP bytes with the destination.
 

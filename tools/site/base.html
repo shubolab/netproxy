@@ -29,7 +29,7 @@
 <nav class="primary">
 <a {% if slug %}class="active"{% endif %} href="{{ url(lang,'index') }}">{{ '文档' if zh else 'Docs' }}</a>
 <a href="{{ api }}">Go API <span>↗</span></a>
-<a href="{{ post }}">{{ '博客' if zh else 'Blog' }} <span>↗</span></a>
+<a href="{{ comparison }}">{{ '博客' if zh else 'Blog' }} <span>↗</span></a>
 </nav>
 <div class="tools">
 <button class="find" type="button" aria-label="{{ '搜索文档' if zh else 'Search documentation' }}"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="M15.5 15.5L21 21"/></svg><span>{{ '搜索文档' if zh else 'Search docs' }}</span><kbd>/</kbd></button>

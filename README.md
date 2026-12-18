@@ -33,6 +33,12 @@ go run github.com/shubolab/netproxy/examples/chain@v0.1.0
 
 Requires Go 1.26 or newer. Use the latest patch of your Go release. The root package uses only the standard library and netproxy's own code. The [SSH adapter](sshproxy) uses `golang.org/x/crypto/ssh`. The [pgx tests](integration/pgx/go.mod) live in a separate module.
 
+## Which proxy setup fits my application?
+
+- **Go HTTP requests** · [Choose a proxy library](https://shubolab.github.io/posts/go-proxy-libraries/en/) or [translate curl --preproxy](https://shubolab.github.io/netproxy/en/curl-preproxy/).
+- **TCP streams** · [Open a CONNECT tunnel](https://shubolab.github.io/netproxy/en/tcp-over-http/) or [dial through an SSH jump host](https://shubolab.github.io/netproxy/en/ssh/).
+- **Database connections** · [Run pgx or pgxpool with one or two proxies](integration/pgx#try-pgx-or-pgxpool-against-your-own-proxy) or [configure Redis and MySQL](https://shubolab.github.io/netproxy/en/databases/).
+
 ## Which API do I need?
 
 | Task | API | What happens |

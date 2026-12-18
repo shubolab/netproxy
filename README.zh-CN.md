@@ -33,6 +33,12 @@ go run github.com/shubolab/netproxy/examples/chain@v0.1.0
 
 需要 Go 1.26 或更新版本，建议使用所在版本的最新补丁。主包只用标准库和仓库内的代码。[SSH 适配器](sshproxy)依赖 `golang.org/x/crypto/ssh`。[pgx 测试](integration/pgx/go.mod)有独立的 Go 模块，使用主库无需引入数据库驱动。
 
+## 我的应用怎么走代理？
+
+- **HTTP 请求** · [Go 代理库选型实测](https://shubolab.github.io/posts/go-proxy-libraries/)和 [curl --preproxy 对照](https://shubolab.github.io/netproxy/zh/curl-preproxy/)。
+- **TCP 连接** · [使用 HTTP CONNECT 隧道](https://shubolab.github.io/netproxy/zh/tcp-over-http/)或[经过 SSH 跳板机](https://shubolab.github.io/netproxy/zh/ssh/)。
+- **数据库** · [运行 pgx 和 pgxpool 单跳、双跳示例](integration/pgx#try-pgx-or-pgxpool-against-your-own-proxy)，或[配置 Redis 和 MySQL](https://shubolab.github.io/netproxy/zh/databases/)。
+
 ## 该选哪个 API？
 
 | 需求 | API | 实际行为 |

@@ -9,6 +9,7 @@ import tempfile
 # Only these first blocks are self-contained programs. The getting-started
 # example and the client helpers require real upstreams and are compile-only.
 LOOPBACK = {
+    "tcp-over-http-1": "hello over CONNECT",
     "authentication-1": "authenticated tunnel open",
     "forward-1": "hello from the fixed target",
     "http-to-socks5-1": "204 No Content",
@@ -103,18 +104,21 @@ def check(root):
     run(
         "go", "get", "github.com/shubolab/netproxy/sshproxy@v0.1.0",
         "github.com/jackc/pgx/v5/pgxpool@v5.9.2",
+        "github.com/redis/go-redis/v9@v9.24.1",
+        "github.com/go-sql-driver/mysql@v1.11.0",
     )
     run("go", "vet", "./...")
     (root / "bin").mkdir()
     run("go", "build", "-o", "bin/", "./...")
     print(f"Verified {len(en)} matching Go examples per language ({len(en) * 2} builds).")
 
-    for name, expected in LOOPBACK.items():
-        program = root / "bin" / f"en-{name}"
-        actual = run(str(program), timeout=15).strip()
-        if actual != expected:
-            raise SystemExit(f"{name}: expected {expected!r}, got {actual!r}")
-        print(f"{name}: {actual}")
+    for lang in ("en", "zh"):
+        for name, expected in LOOPBACK.items():
+            program = root / "bin" / f"{lang}-{name}"
+            actual = run(str(program), timeout=15).strip()
+            if actual != expected:
+                raise SystemExit(f"{program.name}: expected {expected!r}, got {actual!r}")
+            print(f"{program.name}: {actual}")
 
 
 if __name__ == "__main__":

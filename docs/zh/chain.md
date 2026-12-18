@@ -1,4 +1,4 @@
-# 在 Go 中串联 SOCKS5 与 HTTP CONNECT
+# Go 如何串联 SOCKS5 和 HTTP CONNECT 两级代理？
 
 通过 `netproxy.Chain` 让 TCP 连接依次经过多个代理。按客户端实际经过的顺序填写各跳。如果连接第一跳时需要单独指定拨号器，可以用 `ChainFrom`。
 
@@ -46,6 +46,10 @@ func OpenTunnel(ctx context.Context, socksAddr, proxyAddr, target string) (net.C
 3. `db.internal:5432` 是 HTTP 代理需要能解析并允许访问的数据库。
 
 地址统一写成 `host:port`，使用数字端口，IPv6 地址用方括号括起来。地址中不带协议前缀。使用 HTTPS 代理时，导入 `crypto/tls` 并给 `netproxy.HTTP` 添加 `TLSConfig: &tls.Config{}`。连数据库所需的 TLS 仍由数据库客户端单独配置。
+
+## 如何对应到 curl 命令？
+
+以上两跳对应 [curl --preproxy 配合 --proxytunnel](curl-preproxy.md)。只有一台 HTTP 代理时，参见 [TCP 走 HTTP CONNECT](tcp-over-http.md)。如果要先连 HTTP 代理，把 `netproxy.HTTP` 放在第一跳。此时 HTTP 代理需要允许 CONNECT 到 SOCKS5 服务器，最终目标域名由 SOCKS5 服务器解析。
 
 ## 握手成功之后
 

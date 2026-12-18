@@ -1,4 +1,4 @@
-# Chain SOCKS5 and HTTP CONNECT in Go
+# How do I chain SOCKS5 and HTTP CONNECT proxies in Go?
 
 Use `netproxy.Chain` to dial a TCP destination through several proxies. List them in the order the client reaches them. Use `ChainFrom` when the first connection needs its own dialer.
 
@@ -46,6 +46,10 @@ For a database connection, pass these arguments after `ctx`.
 3. `db.internal:5432` is the database the HTTP proxy must resolve and allow.
 
 Use `host:port` with numeric ports, including brackets for IPv6 literals. Leave out URL schemes. For an HTTPS proxy, add `TLSConfig: &tls.Config{}` to `netproxy.HTTP` and import `crypto/tls`. Configure TLS to the database separately.
+
+## How does this compare with curl?
+
+The two hops correspond to [curl --preproxy with --proxytunnel](curl-preproxy.md). For a single HTTP proxy use [TCP over HTTP CONNECT](tcp-over-http.md). For the opposite order, put `netproxy.HTTP` first. That proxy must allow CONNECT to the SOCKS5 server, which resolves the final target.
 
 ## After the handshake
 

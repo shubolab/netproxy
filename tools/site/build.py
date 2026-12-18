@@ -23,11 +23,15 @@ REPO = "https://github.com/shubolab/netproxy"
 VERSION = "v0.1.0"
 API = f"https://pkg.go.dev/github.com/shubolab/netproxy@{VERSION}"
 POST = DOMAIN + "/posts/pgx-proxy-cancel/"
+COMPARISON = DOMAIN + "/posts/go-proxy-libraries/"
 PAGES = {
     "index": ("Quick start", "快速上手"),
+    "tcp-over-http": ("TCP over HTTP", "TCP 走 HTTP 代理"),
     "chain": ("Proxy chains", "代理链"),
+    "curl-preproxy": ("curl --preproxy", "curl 双跳代理"),
     "http-client": ("HTTP client", "HTTP 客户端"),
     "pgx": ("PostgreSQL & pgx", "PostgreSQL 与 pgx"),
+    "databases": ("Redis & MySQL", "Redis 与 MySQL"),
     "ssh": ("SSH tunnels", "SSH 隧道"),
     "forward": ("TCP port forwarding", "TCP 端口转发"),
     "http-to-socks5": ("HTTP → SOCKS5", "HTTP → SOCKS5"),
@@ -99,6 +103,9 @@ def build():
         zh = lang == "zh"
         names = {k: v[zh] for k, v in PAGES.items()}
         groups = {k: v[zh] for k, v in GROUPS.items()}
+        files = {p.stem for p in (ROOT / "docs" / lang).glob("*.md")}
+        if files != set(PAGES):
+            raise ValueError(f"Check the navigation for {lang}: {sorted(files ^ set(PAGES))}")
         pages = [parse_page(lang, slug) for slug in PAGES]
         pages.insert(0, dict(slug="", title="Go TCP 代理库与多级代理链" if zh else "TCP proxy chains for Go",
             desc=("通过 SOCKS5、HTTP CONNECT、HTTPS 代理和 SSH 跳板机建立 TCP 连接。查看可运行的 Go 示例、pgx 接入与端口转发指南。" if zh else
@@ -121,6 +128,7 @@ def build():
             html = template.render(**page, lang=lang, zh=zh, names=names, groups=groups, base=BASE,
                 canonical=DOMAIN + url, url=route, repo=REPO, api=API, version=VERSION,
                 post=POST + ("" if zh else "en/"), domain=DOMAIN,
+                comparison=COMPARISON + ("" if zh else "en/"),
                 previous=pages[i-1]["slug"] if i > 1 else None,
                 following=pages[i+1]["slug"] if i+1 < len(pages) else None,
                 code=lambda s, k: render_code(s, k, zh))

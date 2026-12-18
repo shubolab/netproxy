@@ -36,10 +36,12 @@ conn, err := d.DialContext(ctx, <span>"tcp"</span>, <span>"db.internal:5432"</sp
 <div class="eyebrow">{{ '使用指南' if zh else 'Guides' }}</div>
 <h2>{{ '选择接入方式' if zh else 'Find your integration' }}</h2>
 <div class="columns">
-{% for title,items in [(('拨号与代理链' if zh else 'Dial a connection'), ['index','chain','http-client']), (('接入应用' if zh else 'Connect an app'), ['pgx','ssh','forward']), (('协议转换与认证' if zh else 'Bridge protocols'), ['http-to-socks5','socks5-to-http','authentication'])] %}
+{% for title,items in [(('拨号与代理链' if zh else 'Dial a connection'), ['index','tcp-over-http','chain','curl-preproxy']), (('接入应用' if zh else 'Connect an app'), ['http-client','pgx','databases','ssh']), (('协议转换与认证' if zh else 'Bridge protocols'), ['forward','http-to-socks5','socks5-to-http','authentication'])] %}
 <div><h3>{{ title }}</h3>{% for key in items %}<a href="{{ url(lang,key) }}">{{ names[key] }}<span>→</span></a>{% endfor %}</div>
 {% endfor %}
 </div>
+<div class="feature"><div><div class="eyebrow">{{ '选型实验' if zh else 'Choosing a library' }}</div>
+<a href="{{ comparison }}">{{ 'Go 代理库怎么选？五种方案的回环测试' if zh else 'Choosing a Go proxy library · Five options tested' }} ↗</a></div></div>
 <div class="feature"><div><div class="eyebrow">{{ '调试手记' if zh else 'Debugging notes' }}</div>
 <a href="{{ post }}">{{ 'pgx 走代理时，PostgreSQL 查询真的取消了吗？' if zh else 'Did PostgreSQL actually cancel the query?' }} ↗</a></div><a href="{{ url(lang,'troubleshooting') }}">{{ names['troubleshooting'] }} →</a></div>
 </section>

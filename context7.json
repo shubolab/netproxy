@@ -1,7 +1,7 @@
 {
   "$schema": "https://context7.com/schema/context7.json",
   "projectTitle": "netproxy",
-  "description": "Go library for composing SOCKS5, HTTP CONNECT, HTTPS proxy and SSH hops. Use net.Conn and DialContext with net/http and pgx, serve authenticated HTTP or SOCKS5 proxies, or forward a fixed TCP port.",
+  "description": "Go library for composing SOCKS5, HTTP CONNECT, HTTPS proxy and SSH hops. Route Go TCP connections with net.Conn and DialContext for net/http, PostgreSQL (pgx and pgxpool), Redis and MySQL, serve authenticated HTTP or SOCKS5 proxies, or forward a fixed TCP port.",
   "folders": ["docs/en", "docs/zh"],
   "rules": [
     "Import github.com/shubolab/netproxy. List proxy hops in client-to-destination order, using host:port addresses without URL schemes.",

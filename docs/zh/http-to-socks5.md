@@ -1,4 +1,4 @@
-# 将上游 SOCKS5 代理转成本地 HTTP 代理
+# Go 如何将上游 SOCKS5 代理转成本地 HTTP 代理？
 
 当应用只能配置 HTTP 代理时，可以把 SOCKS5 拨号器传给 `netproxy.HTTPHandler(d)`。客户端向本地监听器发送 HTTP 请求，监听器通过上游 SOCKS5 连接目标。
 

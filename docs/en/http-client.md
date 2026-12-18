@@ -1,4 +1,4 @@
-# Route a Go HTTP client through a proxy
+# How do I configure a Go HTTP client to use a proxy?
 
 For a single HTTP, HTTPS or SOCKS5 proxy, Go's `http.Transport.Proxy` is usually sufficient. Use `netproxy` when the client needs multiple hops, SSH, or the same TCP dialer as another application protocol.
 

@@ -1,4 +1,4 @@
-# 本地 SOCKS5 代理如何接入 HTTP CONNECT 上游
+# Go 如何让 SOCKS5 客户端走 HTTP CONNECT 上游？
 
 当应用需要 SOCKS5 代理、上游提供 HTTP CONNECT 时，将 HTTP 拨号器传给 `netproxy.ServeSOCKS5`。两段握手完成后，应用就能与目标交换普通 TCP 字节流。
 

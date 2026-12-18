@@ -11,6 +11,13 @@
 - [English guide](https://github.com/shubolab/netproxy/blob/main/README.md): Installation, proxy direction, net/http, pgx and listener authentication.
 - [中文指南](https://github.com/shubolab/netproxy/blob/main/README.zh-CN.md): Go 多级代理、HTTP 与 SOCKS5 转换、数据库端口转发和 SSH 跳板机。
 
+## Choosing a proxy and driver integration
+
+- [Go proxy libraries compared](https://shubolab.github.io/posts/go-proxy-libraries/en/) · [中文选型实验](https://shubolab.github.io/posts/go-proxy-libraries/)
+- [TCP over HTTP CONNECT](https://shubolab.github.io/netproxy/en/tcp-over-http/) · [curl --preproxy in Go](https://shubolab.github.io/netproxy/en/curl-preproxy/)
+- [pgx and pgxpool](https://shubolab.github.io/netproxy/en/pgx/) · [Runnable pgxproxy example](https://github.com/shubolab/netproxy/tree/main/integration/pgx/cmd/pgxproxy)
+- [Redis and MySQL with TLS](https://shubolab.github.io/netproxy/en/databases/) · [Database connections over SSH](https://shubolab.github.io/netproxy/en/ssh/)
+
 ## Working examples and tests
 
 - [Local two-hop demo](https://github.com/shubolab/netproxy/blob/main/examples/chain/main.go): SOCKS5 followed by HTTP CONNECT, with loopback destinations.

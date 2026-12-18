@@ -6,7 +6,7 @@
 {% endfor %}
 {% endmacro %}
 {% block main %}
-<details class="mobilemenu"><summary>{{ '浏览文档' if zh else 'Browse docs' }} <span>{{ names[slug] }}</span></summary><nav>{{ menu() }}<a href="{{ api }}">Go API ↗</a><a href="{{ post }}">{{ '博客' if zh else 'Blog' }} ↗</a></nav></details>
+<details class="mobilemenu"><summary>{{ '浏览文档' if zh else 'Browse docs' }} <span>{{ names[slug] }}</span></summary><nav>{{ menu() }}<a href="{{ api }}">Go API ↗</a><a href="{{ comparison }}">{{ '博客' if zh else 'Blog' }} ↗</a></nav></details>
 <div class="layout">
 <nav class="side" aria-label="{{ '文档' if zh else 'Documentation' }}">{{ menu() }}</nav>
 <main id="content" class="guide">

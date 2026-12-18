@@ -12,6 +12,25 @@ Only the SOCKS5 server knows the address behind `proxy.invalid`. Only the HTTP
 proxy maps `db.invalid` to the test database. These are per-hop mappings in the
 test process. A local DNS lookup or a skipped hop breaks the route.
 
+## Try pgx or pgxpool against your own proxy
+
+From this directory, run the [pgxproxy example](cmd/pgxproxy) with a TCP
+database URL and credentials supplied separately, for example in `.pgpass`.
+Replace the addresses with your own. Keep the hostname that matches the
+database certificate and configure the appropriate root CA.
+
+```sh
+export DATABASE_URL='postgres://app@db.internal:5432/app?sslmode=verify-full'
+go run ./cmd/pgxproxy -socks5 127.0.0.1:1080 -proxy-dns
+go run ./cmd/pgxproxy -http proxy.internal:8080 -single -proxy-dns
+go run ./cmd/pgxproxy -socks5 127.0.0.1:1080 -http proxy.internal:8080 -proxy-dns
+```
+
+Pick one route. A successful `SELECT 6 * 7` prints `42`. The command requires
+a proxy and uses a pool by default. Use `-single` for a single connection,
+or omit `-proxy-dns` to resolve the database host locally.
+[English setup guide](https://shubolab.github.io/netproxy/en/pgx/) · [中文接入指南](https://shubolab.github.io/netproxy/zh/pgx/)
+
 ## Run against a disposable database
 
 From the repository root, run this in Bash with Go 1.26+, Docker and OpenSSL.
@@ -47,6 +66,9 @@ TLS for this loopback fixture. With neither variable set, the test skips. With
 partial configuration, it fails.
 
 ## What a pass demonstrates
+
+[The command tests](cmd/pgxproxy/main_test.go) check the three routes above with a real query.
+The [two-hop pool test](pgx_test.go) checks three additional behaviors.
 
 1. **PostgreSQL acknowledges cancellation.** A second session waits until
    `pg_stat_activity` shows the first session sleeping. pgx sends a cancel

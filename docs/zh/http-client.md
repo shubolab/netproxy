@@ -1,4 +1,4 @@
-# 让 Go 的 HTTP 客户端走代理
+# Go 的 HTTP 客户端如何走代理？
 
 通过单个 HTTP、HTTPS 或 SOCKS5 代理发请求，通常用标准库的 `http.Transport.Proxy` 就够了。需要串联多跳、经过 SSH，或让多种应用协议共用同一个 TCP 拨号器时，再接入 `netproxy`。
 

@@ -82,7 +82,7 @@ jobs:
           check-latest: true
           cache-dependency-path: integration/pgx/go.sum
       - run: go vet ./...
-      - name: Check query cancellation and pool reuse through both hops
+      - name: Test single and chained pgx routes, cancellation and pool reuse
         env:
           NETPROXY_PG_PORT: ${{ job.services.postgres.ports[5432] }}
           NETPROXY_PG_PASSWORD: netproxy-ci
